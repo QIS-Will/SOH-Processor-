@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SOH Processor — QIS Packaging</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f4f6f9; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); padding: 2rem 2.5rem; width: 100%; max-width: 680px; }
+  .logo-row { display: flex; align-items: center; gap: 12px; margin-bottom: 1.75rem; }
+  .logo-badge { background: #1F3864; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 1px; padding: 6px 14px; border-radius: 6px; }
+  h1 { font-size: 22px; font-weight: 600; color: #1F3864; margin-bottom: 4px; }
+  .subtitle { font-size: 14px; color: #666; margin-bottom: 1.75rem; }
+  .drop-zone { border: 2px dashed #b0bcd4; border-radius: 10px; padding: 2.5rem 1.5rem; text-align: center; cursor: pointer; transition: background 0.15s, border-color 0.15s; margin-bottom: 1.25rem; }
+  .drop-zone:hover, .drop-zone.drag-over { background: #f0f4fb; border-color: #2E75B6; }
+  .drop-zone.has-file { border-style: solid; border-color: #2E75B6; background: #eaf3fb; }
+  .drop-zone svg { width: 40px; height: 40px; stroke: #aab; display: block; margin: 0 auto 0.75rem; }
+  .drop-zone.has-file svg { stroke: #2E75B6; }
+  .dz-label { font-size: 15px; font-weight: 600; color: #333; margin-bottom: 4px; }
+  .drop-zone.has-file .dz-label { color: #1F3864; }
+  .dz-sub { font-size: 13px; color: #888; }
+  .drop-zone.has-file .dz-sub { color: #2E75B6; }
+  #file-input { display: none; }
+  .btn-run { width: 100%; padding: 0.8rem; background: #1F3864; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; margin-bottom: 1.25rem; }
+  .btn-run:hover:not(:disabled) { background: #2E75B6; }
+  .btn-run:disabled { background: #b0bcd4; cursor: not-allowed; }
+  .progress { margin: 1rem 0 1.25rem; border: 1px solid #e8edf3; border-radius: 8px; overflow: hidden; }
+  .progress-step { display: flex; align-items: center; gap: 12px; padding: 10px 14px; font-size: 14px; color: #888; border-bottom: 1px solid #e8edf3; background: #fafbfc; }
+  .progress-step:last-child { border-bottom: none; }
+  .progress-step .icon { width: 20px; text-align: center; font-size: 16px; flex-shrink: 0; }
+  .step-pending .icon { color: #ccc; }
+  .step-active { background: #f0f6ff; color: #1F3864; }
+  .step-active .icon { color: #2E75B6; animation: spin 0.8s linear infinite; display: inline-block; }
+  .step-done { background: #f0faf4; color: #237a45; }
+  .step-done .icon { color: #27ae60; }
+  .step-error { background: #fff5f5; color: #c0392b; }
+  .step-error .icon { color: #c0392b; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 1rem 0 1.25rem; }
+  .stat-card { background: #f4f6f9; border-radius: 8px; padding: 0.85rem 1rem; }
+  .stat-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .stat-val { font-size: 22px; font-weight: 700; color: #1F3864; }
+  .btn-download { width: 100%; padding: 0.8rem; background: #fff; border: 2px solid #27ae60; border-radius: 8px; font-size: 15px; font-weight: 600; color: #27ae60; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s; }
+  .btn-download:hover { background: #f0faf4; }
+  .error-box { background: #fff5f5; border: 1px solid #f5c6c6; border-radius: 8px; padding: 0.75rem 1rem; font-size: 13px; color: #c0392b; margin-top: 0.75rem; }
+  .hidden { display: none; }
+  .spinner-inline { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px; }
+  .section-divider { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; color: #aab; text-transform: uppercase; margin: 1.5rem 0 0.75rem; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo-row">
+    <span class="logo-badge">QIS</span>
+    <span style="font-size:13px;color:#888;">Packaging Pty Ltd</span>
+  </div>
+
+  <h1>SOH Processor</h1>
+  <p class="subtitle">Upload your Stock on Hand export. The tool filters, sorts, and builds all summary tabs automatically — then hands you back a ready-to-use workbook.</p>
+
+  <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="12" y1="18" x2="12" y2="12"/>
+      <polyline points="9 15 12 12 15 15"/>
+    </svg>
+    <div class="dz-label" id="dz-label">Drop your SOH .xlsx file here</div>
+    <div class="dz-sub" id="dz-sub">or click to browse</div>
+  </div>
+  <input type="file" id="file-input" accept=".xlsx" />
+
+  <button class="btn-run" id="btn-run" disabled onclick="runProcessor()">Process SOH file</button>
+
+  <div id="progress" class="progress hidden">
+    <div class="progress-step step-pending" id="s1"><span class="icon">○</span><span>Reading SOH file</span></div>
+    <div class="progress-step step-pending" id="s2"><span class="icon">○</span><span>Filtering &amp; sorting rows</span></div>
+    <div class="progress-step step-pending" id="s3"><span class="icon">○</span><span>Building Low Stock Summary</span></div>
+    <div class="progress-step step-pending" id="s4"><span class="icon">○</span><span>Building Small Pack Low Stock (paper bags)</span></div>
+    <div class="progress-step step-pending" id="s5"><span class="icon">○</span><span>Building Low Stock — 0 On Order</span></div>
+    <div class="progress-step step-pending" id="s6"><span class="icon">○</span><span>Generating workbook</span></div>
+  </div>
+
+  <div id="results" class="hidden">
+    <div class="section-divider">Results</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Visible rows</div><div class="stat-val" id="stat-visible">—</div></div>
+      <div class="stat-card"><div class="stat-label">Low stock items</div><div class="stat-val" id="stat-low">—</div></div>
+      <div class="stat-card"><div class="stat-label">0 on order</div><div class="stat-val" id="stat-noorder">—</div></div>
+    </div>
+    <button class="btn-download" id="btn-download" onclick="downloadFile()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download processed workbook
+    </button>
+  </div>
+
+  <div id="error-box" class="error-box hidden"></div>
+</div>
+
+<script>
+let uploadedFile = null;
+let resultBlob = null;
+
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+const btnRun = document.getElementById('btn-run');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.name.endsWith('.xlsx')) setFile(f);
+  else showError('Please upload an .xlsx file.');
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) setFile(fileInput.files[0]); });
+
+function setFile(f) {
+  uploadedFile = f;
+  dropZone.classList.add('has-file');
+  document.getElementById('dz-label').textContent = f.name;
+  document.getElementById('dz-sub').textContent = (f.size / 1024).toFixed(0) + ' KB — ready to process';
+  btnRun.disabled = false;
+  document.getElementById('error-box').classList.add('hidden');
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('progress').classList.add('hidden');
+  resetSteps();
+}
+
+function resetSteps() {
+  ['s1','s2','s3','s4','s5','s6'].forEach(id => {
+    const el = document.getElementById(id);
+    el.className = 'progress-step step-pending';
+    el.querySelector('.icon').textContent = '○';
+  });
+}
+
+function setStep(id, state) {
+  const el = document.getElementById(id);
+  el.className = 'progress-step step-' + state;
+  const icon = el.querySelector('.icon');
+  if (state === 'active') icon.textContent = '↻';
+  else if (state === 'done') icon.textContent = '✓';
+  else if (state === 'error') icon.textContent = '✕';
+  else icon.textContent = '○';
+}
+
+function showError(msg) {
+  const box = document.getElementById('error-box');
+  box.textContent = msg;
+  box.classList.remove('hidden');
+}
+
+const SKU_SET = new Set(`CR1000X400 P101000 1000TUBE100UM SC100 100TUBE50UM P10RL 110TUBE100UM KP1200 P101200 WN1215 125TUBE100UM STRDISP12X1000 P20 P10 P10150050M 150TUBE100UM 150TUBE50UM STRDISP15X1000 OPENSEAL19MM STRDISP19X1000 N2LW 200TUBE100UM 200TUBE150UM 250TUBE100UM 250TUBE150UM SC025 3.5ICEBAG P10300 CR300X400 300TUBE100UM SC035 P10375 P20375 P10H CR400X400 KP45080 KP450 WN450 P10500 P1050010M CR500X100 CR500X400 P20500 P10W 500TUBE100UM SC050 5KGICEBAG CR600X400 KP600 WN600 610TUBE30UM CR700X400 700TUBE35UM P10750 CR750X400 KP750 P20750 P1075050M WN750 750TUBE100UM 75TUBE100UM 800TUBE75UMBLK 810TUBE35UM KP900 WN915 QCBBLK6 QCB6 MEDAQUA MEDAQUA50 QCBBLK3 MEDBLACK MEDBLACK50 BMEDBR BMEDBR50 BMEDWH BMEDWH50 MEDBR MEDBR50 MEDLIME MEDLIME50 MEDORANGE MEDORANGE50 MEDPINK MEDPINK50 MEDPURPLE MEDPURPLE50 MEDRED MEDRED50 QCB3 MEDWH MEDWH50 MEDYELLOW MEDYELLOW50 SMLAQUA SMLAQUA50 QCBBLK2 SMLBLACK SMLBLACK50 BSMLBR BSMLBR50 BSMLWH BSMLWH50 SMLBR SMLBR50 SMLLIME SMLLIME50 SMLORANGE SMLORANGE50 SMLPINK SMLPINK50 SMLPURPLE SMLPURPLE50 SMLRED SMLRED50 QCB2 SMLWH SMLWH50 SMLYELLOW SMLYELLOW50 JRAQUA JRAQUA50 QCBBLK1 JRBLACK JRBLACK50 JRBR JRBR50 JRLIME JRLIME50 JRORANGE JRORANGE50 JRPINK JRPINK50 JRPURPLE JRPURPLE50 JRRED JRRED50 QCB1 JRWH JRWH50 JRYELLOW JRYELLOW50 WPABSBRN WPABRED AFT660X400 AFT750X500 P10A MINAQUA MINAQUA50 NWPPAQUA BPSUMMER BPVANILLA WPBWSTRIPE EBGLSMLBLK EBGLSMLBLK50 EBGLMEDBLK EBGLLGEBLK QCBBLK4 QCBBLK5 QCBBLK7 QCBBLK8 QCBBLK9 WBBGLBKS PTS8401680 MINBLACK MINBLACK50 NWPPBLACK EGLXSMLBLK EGLXSMLBLK50 EGLSMLBLK EGLSMLBLK50 BPBLACK WPBLACK WPPBLU BPT10007535 BPT13009035 BPT15010035 BPT16016035 BPT17012035 BPT18005035 BPT18007535 BPT20012535 BPT23015535 BPT23016535 BPT25012535 BPT25018035 BPT25020035 BPT26026035 BPT30020035 BPT30007535 BPT30523035 BPT31531535 BPT33023035 BPT36025035 BPT38028035 BPT40530535 BPT41025035 BPT45035035 BPT45530535 BPT08005035 BPT52542035 BPT09509535 BXSMLBR50 BXSMLBR BLGEBR BLGEBR25 BLGEWH BLGEWH25 WINE6CB BOXRLGE BOX6 BOX1 BOX2 BOX3 BOX7 BOX5 BOX4 BOXRSML BOX8 BOXRMED XSMLBR50 XSMLBR MINBR50 MINBR LGEBR LGEBR50 XLGEBR XLGEBR25 SOS1 SOS2 SOS25 SOS3 SOS4 SOS5 MP000 MP00 MP1 MP2 MP4 MP5 MP6 MP7 NQDBRNGT TASML TASML50 TAMED TAMED50 TALGE TALGE20 P10B000 P10B00 P10B2 P10B4 P10B5 P10B150X22040 P10B240X34550 P10B305X40050 P10B360X47050 WBBDBRSB CFBLK100UM CFBLK200UM Y15297 CALICO46X37BP CL1 CL1R ADC10008 ADC10022 ADC10023 ADC10025 ADC10026 ADC10010 ADC10009 ADC10029 ADC10012 ADC10014 ADC10038 ADC10042 ADC10016 ADC10018 ADC10036 ADC10002 ADC10004 ADC10019 CFNAT50UM CFNAT150UM CFWH100UM CFNAT100UM TR1000ML TR500ML TR650ML CR710ML TR750ML CRLID CLID WPWVCHA WPXSBLK WPCGRE S2PLAIN 120BINNAT CS1000X1000 CS500X700 PP101TR48X75 PTS8401680N POUCH205X138 POUCH230X160 POUCH260X190 POUCH345X235 POUCH205X138SL POUCH230X160SL POUCH260X190SL POUCH345X235SL 240BINNAT 352YO18X25 WPXMTG 860NR50X80 WPCOPPER CORRO4 CORRO5 CORRO6 CORRO3 CRIMP19MM CROLI5 CRRED5 CRSVR5 CRWHT5 BPDKBLUE BPDKCERISE WPDKGREEN NWD NWDPACK DBJEWBR50 DBJEWBR DJRBR DJRBR50 DBSMLBR DMEDBR DMEDBR50 DBSMLBR50 DXLGEBR DXLGEBR50 WBBDBRD WBBDBRS P10S SRANR25 SRCER10 SRGLD10 SRNUD10 SRNUD25 SRRBL25 SRSAG10 SRVIO25 SRWHT25 SRYEL25 CALICO12X8DS CALICO20X10DS CALICO21X15DS CALICO30X20DS CALICO35X25DS CALICO40X30DS CALICO50X40DS CALICO60X50DS NWXL NWXLPACK DCLXLGEBGBK DCLXLGEBGWH RRRXLGE DCLSMLBLK DCLSMLWHT 801OWF48X45 1FLATBROWN 1SATBROWN 12SATBROWN 2SATBROWN 2FLATBROWN 3FLATBROWN 4SATBROWN 6FLATBROWN 8FLATBROWN 1FLATGLASS 2FLATGLASS 1FLATWHITE 1SATWHITE 2SATWHITE 2FLATWHITE 3FLATWHITE 6FLATWHITE 8FLATWHITE TRLAV30 TRRED30 TRVIO30 TRWHT30 455AFR48X66 6865RW48X66 WPGSTAR WPGOLD EPI120 EPI240 EPI73 EPI82 BPGREY GGBLK25 GGWHT25 HLFFLATWHT PP075100HB PP115130HB PP125130HB PP100150HB PP105160HB PP120170HB PP170170HB PP100180HR PP075180HB PP138190HB PP125200HB PP115230HB PP165230HR PP125250HB PP260260HB PP075300HR PP315315HB PP230330HB PP050075HB PP065090HB PP090090HB VHIB1000 VHIB200 VHIB200C VHIB300 VHIB300C VHIB400 VHIB400C VHIB500 VHIB500C VHIB600 VHIB800 P10SX PB1525X1015100 PB205X125X100 PB230X150X100 PB305X205X100 PB380X255X100 PB455X305X100 PB500X350X100 PB610X380X100 PB700X450X150 PB810X455X100 PB864X485X100 PB915X610X100 STRHB19X1000 HC1 HC2 HC5 HC6 HC7 BBS-13 BPHGREEN ADM51-IE JRPCRE JRPNAT BPKRAFT 2BBPAPER 1BBPAPER 4800AFR48X48 4850RKP48X25 280AKP48X50 3BBPAPER DCMLGEAQUA DCLLGEBK DCMLGEBLACK DCLLGECLR CUTTERLGE DCMLGEGOLD DCMLGELIME DCMLGEORANGE DCMLGEPINK DCMLGEPURPLE DCMLGERED DCMLGESILVER BLADESLGE DCLLGEWH DCMLGEWHITE RRRLARGE DCMLGEYELLOW PB1525X1015X50 BPLBLUE BPLILAC MINLIME MINLIME50 NWPPLIME BPLIME WPRTPROMO 8801CM36X50 MAXI1 MAXI2 MAXI3 MAXI4 MAXI5 MAXI6 MGRSB180X100 MGRSB230X125 MGRSB255X150 MGRSB280X180 MGRSB305X205 DCMMEDAQUA DCLMEDBLK DCMMEDBLACK DCLMEDBGBK NWM NWMPACK DCLMEDCLR DCMMEDGOLD DCMMEDLIME DCMMEDORANGE DCMMEDPINK DCMMEDPURPLE DCMMEDRED DCMMEDSILVER DCLMEDWHT DCMMEDWHITE DCLMEDBGWHT RRRMEDIUM DCMMEDYELLOW BUCKMET19MM BPMOSS WPTLNAVY BPNVBLUE MINORANGE MINORANGE50 NWPPORANGE BPORANGE 1100A48X75 PP100TR48X75 TDLN TDPG PP105BR48X75 PP105TR48X75 PP30TR48X75 WPPWCHA SMLGIFAQU MEDGIFAQU SMLGIFBLK MEDGIFBRN SMLGIFBRN SMLGIFORA MEDGIFORA SMLGIFPNK MEDGIFPNK SMLGIFPUR MEDGIFPUR SMLGIFRED MEDGIFRED SMLGIFWH MEDGIFWH SMLGIFYEL MEDGIFYEL PDISP1200 PDISP600 PDISP900 TT3P MINPINK MINPINK50 NWPPPINK BPPINK ZIP180X255 BUCKPLAS12MM BUCKPLAS15MM ZIP230X325 ZIP255X370 ZIP255X405 ZIP340X485 ZIP255X370H ZIP340X485H WPSWAQU PB150X100X50 PB180X100X35 PB180X115X50 PB205X125X35 PB230X125X35 PB205X135X50 PB230X150X35 PB230X150X50 PB305X150X50 PB255X205X35 PB255X205X50 PB305X205X35 PB305X205X50 PB305X205X75 PB330X230X35 PB380X230X35 PB405X230X35 PB405X230X50 PB305X255X35 PB380X255X35 PB380X255X75 PB405X255X35 PB405X255X50 PB455X255X35 PB405X305X35 PB455X305X35 PB455X305X50 PB455X305X75 PB510X355X35 PB510X355X50 PB610X355X50 PB760X380X50 PB610X455X35 PB610X455X50 PB710X455X75 PB760X510X35 PB915X510X35 PB915X610X50 PB915X710X50 PB230X75X50 PP14012550 PP15010030 PP18510030 PP19010030 PP20512550 PP20515050 PP23015050 PP23510030 PP24016530 PP27015050 PP29014630 PP29019030 PP30018050 PP30510030 PP36018050 CVB200x150x70 CVB300x165x70 CVB300x200x70 CVB350x250x70 CVB400x400x70 DVB200x150x85 DVB300x200x85 DVB400x280x85 STRNAT20UM STRNAT23UM STRBLK25UM STRNAT25UM MINPURPLE MINPURPLE50 NWPPPURPLE RRRXLGEC RRRLARGEBLKC RRRLARGEC RRRMEDIUMC RRRSMALLC QTRFLATWHT WBMPRS WPRJOY WPRSANTA WBMRDS MINRED MINRED50 WPPKRED NWPPRED BPRED WPRWST WPRED VHIB1000REPAIR VHIB200REPAIR VHIB200CREPAIR VHIB300REPAIR VHIB300CREPAIR VHIB400REPAIR VHIB400CREPAIR VHIB500REPAIR VHIB500CREPAIR VHIB600REPAIR VHIB800REPAIR RSB200X200HUN RSB200X200 RSBWOP125X100 RSBWOP200X125 RSBWOP230X150 WOP230155100 RSBWOP305X230 WOP320230100 RSBWOP75X50 RSBWOP100X75 RSBWOP150X90 WOP155100100 RSB330X230 RSB125X100 RSB150X100 RSB180X100 RSB205X100 RSB205X125 RSB205X150 RSB205X150X75 RSB230X150 RSB230X150X75 RSB255X205 RSB255X205X75 RSB305X205 RSB305X205X75 RSB305X230 RSB305X230X75 RSB330X230X75 RSB305X255 RSB380X280 RSB380X280X75 RSB405X305 RSB330X330 RSB405X355 RSB405X355X75 RSB508X380 RSB510X380X75 RSB50X38 RSB75X50 RSB75X50X75 RSB90X60 RSB100X75 RSB100X75X75 RSB125X75 RSB100X90 RSB150X90 RSB150X90X75 RUNTBR50 RUNTBR SCISSORS SLF SLGWC SLHWC SLH SLTWU SLTLO CALICO38X30SS CALICO42X38SS WPHOHO10 WPSSTAR WBMSVS WPSTSIL WPSILVER P1 P2 P4 P5 P6 P7 POUCHK205X138 POUCHK345X235 POUCHKW205X138 POUCHKW260X190 POUCHKW345X235 DCLBABBLK DCMSMLBLACK NWS NWSPACK DCLBABCLR DCLBABWHT DCMSMLWHITE QDCLSMLWHT RRRSMALL WPSPEGR 630PPTR12X66 TDDESK IP250 T981 PH002 TENSIONER CALBLK38X30H2 CALICO38X30H2 CAL42X38LONG CAL42X38SHORT BPVIOLET GREENPAK PAPCWA4 EBGLSMLWH EBGLSMLWH50 EBGLMEDWH EBGLLGEWH QCB4 QCB5 QCB7 QCB8 QCB9 WPWHDOTS WBBGLWHS 12SATWHITE XSMLWH50 XSMLWH MINWH50 MINWH LGEWH LGEWH50 XLGEWH XLGEWH25 NWPPWHITE EGLXSMLWH EGLXSMLWH50 EGLSMLWH EGLSMLWH50 TASMLWH TASMLWH50 TAMEDWH TAMEDWH50 TALGEWH TALGEWH20 BPWHITE WPWHITE DCLXXLBGWH MINYELLOW MINYELLOW50 NWPPYELLOW BPYELLOW`.split(/\s+/));
+
+const CUSTOM_RE = /\dC\dS/i;
+const PACK_RE = /(50|25)$/i;
+const PAPER_BAG_RE = /paper.{0,10}bag|bag.{0,10}paper/i;
+
+function toNum(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+function makeHeaderCell(v) {
+  return { v, t: 's', s: { fill: { patternType: 'solid', fgColor: { rgb: '2E75B6' } }, font: { bold: true, color: { rgb: 'FFFFFF' }, name: 'Arial', sz: 11 }, alignment: { horizontal: 'center', vertical: 'center' } } };
+}
+function makeTitleCell(v) {
+  return { v, t: 's', s: { fill: { patternType: 'solid', fgColor: { rgb: '1F3864' } }, font: { bold: true, color: { rgb: 'FFFFFF' }, name: 'Arial', sz: 13 }, alignment: { horizontal: 'center', vertical: 'center' } } };
+}
+function makeSubCell(v) {
+  return { v, t: 's', s: { fill: { patternType: 'solid', fgColor: { rgb: '2E75B6' } }, font: { italic: true, color: { rgb: 'FFFFFF' }, name: 'Arial', sz: 10 }, alignment: { horizontal: 'center', vertical: 'center' } } };
+}
+function makeSectionCell(v, bg) {
+  return { v, t: 's', s: { fill: { patternType: 'solid', fgColor: { rgb: bg } }, font: { bold: true, color: { rgb: 'FFFFFF' }, name: 'Arial', sz: 10 }, alignment: { vertical: 'center' } } };
+}
+
+const HEADERS = ['Product Code','Product Description','Sale Days','On Purchase','Qty On Hand','Allocated','Available Qty','Total Cost'];
+const COLS = ['A','B','C','D','E','F','G','H'];
+
+function addMerge(merges, r, c1, c2) { merges.push({ s: { r, c: c1 }, e: { r, c: c2 } }); }
+
+function buildSummarySheet(title, subtitle, sections) {
+  const ws = {};
+  const merges = [];
+  let r = 0;
+
+  ws['A1'] = makeTitleCell(title);
+  addMerge(merges, r, 0, 7); r++;
+  ws['A2'] = makeSubCell(subtitle);
+  addMerge(merges, r, 0, 7); r++;
+  r++;
+
+  HEADERS.forEach((h, i) => { ws[COLS[i] + (r + 1)] = makeHeaderCell(h); });
+  r++;
+
+  sections.forEach(({ label, items, bg, qtyBg, qtyFg, onPurchGrey }) => {
+    if (!items.length) return;
+    ws['A' + (r + 1)] = makeSectionCell(`  ${label}  (${items.length} items)`, bg);
+    addMerge(merges, r, 0, 7); r++;
+
+    items.forEach((row, i) => {
+      const altBg = i % 2 === 0 ? 'EAF3FB' : 'FFFFFF';
+      row.forEach((val, ci) => {
+        const addr = COLS[ci] + (r + 1);
+        const v = val == null ? '' : val;
+        const t = typeof val === 'number' ? 'n' : 's';
+        if (ci === 6) {
+          ws[addr] = { v, t, s: { fill: { patternType: 'solid', fgColor: { rgb: qtyBg } }, font: { bold: true, color: { rgb: qtyFg }, name: 'Arial', sz: 11 }, alignment: { horizontal: 'center', vertical: 'center' } } };
+        } else if (ci === 3 && onPurchGrey) {
+          ws[addr] = { v, t, s: { fill: { patternType: 'solid', fgColor: { rgb: 'E0E0E0' } }, font: { bold: true, color: { rgb: '666666' }, name: 'Arial', sz: 11 }, alignment: { horizontal: 'center', vertical: 'center' } } };
+        } else {
+          ws[addr] = { v, t, s: { fill: { patternType: 'solid', fgColor: { rgb: altBg } }, font: { name: 'Arial', sz: 11 }, alignment: { horizontal: ci <= 1 ? 'left' : 'center', vertical: 'center', wrapText: ci === 1 } } };
+        }
+      });
+      r++;
+    });
+    r++;
+  });
+
+  ws['!ref'] = 'A1:H' + r;
+  ws['!merges'] = merges;
+  ws['!cols'] = [{ wch: 22 }, { wch: 52 }, { wch: 11 }, { wch: 13 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 14 }];
+  return ws;
+}
+
+async function runProcessor() {
+  if (!uploadedFile) return;
+
+  btnRun.disabled = true;
+  btnRun.innerHTML = '<span class="spinner-inline"></span>Processing…';
+  document.getElementById('progress').classList.remove('hidden');
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('error-box').classList.add('hidden');
+  resetSteps();
+
+  try {
+    setStep('s1', 'active');
+    const buf = await uploadedFile.arrayBuffer();
+    const wb_in = XLSX.read(buf, { type: 'array', cellStyles: true });
+    const ws_in = wb_in.Sheets[wb_in.SheetNames[0]];
+    const raw = XLSX.utils.sheet_to_json(ws_in, { header: 1, defval: null });
+    setStep('s1', 'done');
+
+    setStep('s2', 'active');
+    const dataRows = [];
+    for (let i = 3; i < raw.length; i++) {
+      const row = raw[i];
+      if (!row || row.every(v => v == null)) continue;
+      const code = String(row[0] || '').trim();
+      const desc = String(row[1] || '');
+      const avail = toNum(row[6]);
+      const onPurch = toNum(row[3]);
+      const keep = SKU_SET.has(code.toUpperCase()) && !CUSTOM_RE.test(code);
+      const paperBagPack = PACK_RE.test(code) && PAPER_BAG_RE.test(desc);
+      dataRows.push({ code, desc, avail, onPurch, keep, paperBagPack, vals: row.slice(0, 8) });
+    }
+
+    const keepRows = dataRows.filter(r => r.keep);
+    const hideRows = dataRows.filter(r => !r.keep);
+    const sortedKeep = [...keepRows].sort((a, b) => a.avail - b.avail);
+    setStep('s2', 'done');
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    setStep('s3', 'active');
+    const below5 = sortedKeep.filter(r => r.avail < 5);
+    const lsSheet = buildSummarySheet(
+      'Low Stock Summary — Items with Available Qty < 5',
+      `Total items flagged: ${below5.length}   |   SOH as of ${today}`,
+      [
+        { label: 'NEGATIVE STOCK  (Qty < 0)', items: below5.filter(r => r.avail < 0).map(r => r.vals), bg: 'C00000', qtyBg: 'FFCCCC', qtyFg: 'C00000' },
+        { label: 'ZERO STOCK  (Qty = 0)', items: below5.filter(r => r.avail === 0).map(r => r.vals), bg: '843C0C', qtyBg: 'FFE0C0', qtyFg: 'E36C09' },
+        { label: 'LOW STOCK  (Qty 1-4)', items: below5.filter(r => r.avail >= 1 && r.avail <= 4).map(r => r.vals), bg: '375623', qtyBg: 'FFFACC', qtyFg: '806000' },
+      ]
+    );
+    setStep('s3', 'done');
+
+    setStep('s4', 'active');
+    const paperPacks = below5.filter(r => r.paperBagPack);
+    const p50 = paperPacks.filter(r => r.code.toUpperCase().endsWith('50'));
+    const p25 = paperPacks.filter(r => r.code.toUpperCase().endsWith('25'));
+    const spSheet = buildSummarySheet(
+      'Paper Bag Small Pack Low Stock — SKUs Ending in 50 or 25 with Available Qty < 5',
+      `Qty 50 packs: ${p50.length}   |   Qty 25 packs: ${p25.length}   |   Total: ${paperPacks.length}   |   SOH as of ${today}`,
+      [
+        { label: 'QTY 50 PACKS  (Paper Carry Bags — SKU ends in 50)', items: p50.map(r => r.vals), bg: '1F3864', qtyBg: 'FFFACC', qtyFg: '806000' },
+        { label: 'QTY 25 PACKS  (Paper Carry Bags — SKU ends in 25)', items: p25.map(r => r.vals), bg: '375623', qtyBg: 'FFFACC', qtyFg: '806000' },
+      ]
+    );
+    setStep('s4', 'done');
+
+    setStep('s5', 'active');
+    const noOrder = sortedKeep.filter(r => r.avail < 5 && r.onPurch === 0 && !r.paperBagPack);
+    const noOrderSheet = buildSummarySheet(
+      'Low Stock with 0 On Order — Immediate Attention Required',
+      `Total: ${noOrder.length}   |   Excludes paper bag 50/25 packs   |   SOH as of ${today}`,
+      [
+        { label: 'NEGATIVE STOCK  (Qty < 0) — No Order Placed', items: noOrder.filter(r => r.avail < 0).map(r => r.vals), bg: 'C00000', qtyBg: 'FFCCCC', qtyFg: 'C00000', onPurchGrey: true },
+        { label: 'ZERO STOCK  (Qty = 0) — No Order Placed', items: noOrder.filter(r => r.avail === 0).map(r => r.vals), bg: '843C0C', qtyBg: 'FFE0C0', qtyFg: 'E36C09', onPurchGrey: true },
+        { label: 'LOW STOCK  (Qty 1-4) — No Order Placed', items: noOrder.filter(r => r.avail >= 1 && r.avail <= 4).map(r => r.vals), bg: '375623', qtyBg: 'FFFACC', qtyFg: '806000', onPurchGrey: true },
+      ]
+    );
+    setStep('s5', 'done');
+
+    setStep('s6', 'active');
+    const mainData = [raw[0], raw[1], raw[2], ...sortedKeep.map(r => r.vals), ...hideRows.map(r => r.vals)];
+    const wb_out = XLSX.utils.book_new();
+    const ws_main = XLSX.utils.aoa_to_sheet(mainData);
+    ws_main['!cols'] = [{ wch: 22 }, { wch: 52 }, { wch: 11 }, { wch: 13 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 14 }];
+    ws_main['!rows'] = [];
+    const hideStart = 4 + sortedKeep.length;
+    for (let i = hideStart; i < hideStart + hideRows.length; i++) {
+      ws_main['!rows'][i] = { hidden: true };
+    }
+    XLSX.utils.book_append_sheet(wb_out, ws_main, 'SOH');
+    XLSX.utils.book_append_sheet(wb_out, lsSheet, 'Low Stock Summary');
+    XLSX.utils.book_append_sheet(wb_out, spSheet, 'Small Pack Low Stock');
+    XLSX.utils.book_append_sheet(wb_out, noOrderSheet, 'Low Stock — 0 On Order');
+
+    const outBuf = XLSX.write(wb_out, { bookType: 'xlsx', type: 'array', cellStyles: true });
+    resultBlob = new Blob([outBuf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    setStep('s6', 'done');
+
+    document.getElementById('stat-visible').textContent = sortedKeep.length.toLocaleString();
+    document.getElementById('stat-low').textContent = below5.length.toLocaleString();
+    document.getElementById('stat-noorder').textContent = noOrder.length.toLocaleString();
+    document.getElementById('results').classList.remove('hidden');
+
+  } catch (err) {
+    ['s1','s2','s3','s4','s5','s6'].forEach(id => {
+      if (document.getElementById(id).classList.contains('step-active')) setStep(id, 'error');
+    });
+    showError('Something went wrong: ' + err.message);
+  }
+
+  btnRun.disabled = false;
+  btnRun.innerHTML = 'Process SOH file';
+}
+
+function downloadFile() {
+  if (!resultBlob) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(resultBlob);
+  a.download = `SOH_Processed_${today}.xlsx`;
+  a.click();
+}
+</script>
+</body>
+</html>
