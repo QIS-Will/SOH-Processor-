@@ -3,349 +3,496 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SOH Processor — QIS Packaging</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<title>SOH Processor &middot; QIS Packaging</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Arial, sans-serif; background: #f4f6f9; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
-  .card { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); padding: 2rem 2.5rem; width: 100%; max-width: 680px; }
-  .logo-row { display: flex; align-items: center; gap: 12px; margin-bottom: 1.75rem; }
-  .logo-badge { background: #1F3864; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 1px; padding: 6px 14px; border-radius: 6px; }
-  h1 { font-size: 22px; font-weight: 600; color: #1F3864; margin-bottom: 4px; }
-  .subtitle { font-size: 14px; color: #666; margin-bottom: 1.75rem; }
-  .drop-zone { border: 2px dashed #b0bcd4; border-radius: 10px; padding: 2.5rem 1.5rem; text-align: center; cursor: pointer; transition: background 0.15s, border-color 0.15s; margin-bottom: 1.25rem; }
-  .drop-zone:hover, .drop-zone.drag-over { background: #f0f4fb; border-color: #2E75B6; }
-  .drop-zone.has-file { border-style: solid; border-color: #2E75B6; background: #eaf3fb; }
-  .drop-zone svg { width: 40px; height: 40px; stroke: #aab; display: block; margin: 0 auto 0.75rem; }
-  .drop-zone.has-file svg { stroke: #2E75B6; }
-  .dz-label { font-size: 15px; font-weight: 600; color: #333; margin-bottom: 4px; }
-  .drop-zone.has-file .dz-label { color: #1F3864; }
-  .dz-sub { font-size: 13px; color: #888; }
-  .drop-zone.has-file .dz-sub { color: #2E75B6; }
-  #file-input { display: none; }
-  .btn-run { width: 100%; padding: 0.8rem; background: #1F3864; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; margin-bottom: 1.25rem; }
-  .btn-run:hover:not(:disabled) { background: #2E75B6; }
-  .btn-run:disabled { background: #b0bcd4; cursor: not-allowed; }
-  .progress { margin: 1rem 0 1.25rem; border: 1px solid #e8edf3; border-radius: 8px; overflow: hidden; }
-  .progress-step { display: flex; align-items: center; gap: 12px; padding: 10px 14px; font-size: 14px; color: #888; border-bottom: 1px solid #e8edf3; background: #fafbfc; }
-  .progress-step:last-child { border-bottom: none; }
-  .progress-step .icon { width: 20px; text-align: center; font-size: 16px; flex-shrink: 0; }
-  .step-pending .icon { color: #ccc; }
-  .step-active { background: #f0f6ff; color: #1F3864; }
-  .step-active .icon { color: #2E75B6; animation: spin 0.8s linear infinite; display: inline-block; }
-  .step-done { background: #f0faf4; color: #237a45; }
-  .step-done .icon { color: #27ae60; }
-  .step-error { background: #fff5f5; color: #c0392b; }
-  .step-error .icon { color: #c0392b; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 1rem 0 1.25rem; }
-  .stat-card { background: #f4f6f9; border-radius: 8px; padding: 0.85rem 1rem; }
-  .stat-label { font-size: 12px; color: #888; margin-bottom: 4px; }
-  .stat-val { font-size: 22px; font-weight: 700; color: #1F3864; }
-  .btn-download { width: 100%; padding: 0.8rem; background: #fff; border: 2px solid #27ae60; border-radius: 8px; font-size: 15px; font-weight: 600; color: #27ae60; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s; }
-  .btn-download:hover { background: #f0faf4; }
-  .error-box { background: #fff5f5; border: 1px solid #f5c6c6; border-radius: 8px; padding: 0.75rem 1rem; font-size: 13px; color: #c0392b; margin-top: 0.75rem; }
-  .hidden { display: none; }
-  .spinner-inline { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px; }
-  .section-divider { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; color: #aab; text-transform: uppercase; margin: 1.5rem 0 0.75rem; }
+  :root{--navy:#34465F;--navy2:#47597A;--teal:#7CA6BC;--teald:#5A8298;
+    --rose:#A9788A;--sand:#BE9160;--sage:#7FA891;--alert:#E2761B;
+    --ink:#1a2233;--muted:#6b7688;--line:#e7ecf3;--bg:#eef2f7;
+    --shadow:0 10px 40px -12px rgba(52,70,95,.28);}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%,#e3eaf3 0%,var(--bg) 55%) fixed;
+    color:var(--ink);min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:3rem 1rem 4rem}
+  .shell{width:100%;max-width:720px}
+  .card{background:#fff;border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+  .hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,#5a7c8a 100%);
+    padding:1.9rem 2.2rem 1.7rem;color:#fff;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;
+    background:radial-gradient(circle,rgba(124,166,188,.35),transparent 70%);border-radius:50%}
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:1.15rem;position:relative;z-index:1}
+  .brand .mark{width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:14px;letter-spacing:1px}
+  .brand .co{font-size:12.5px;opacity:.82}
+  .brand .co strong{display:block;font-size:13.5px;opacity:1;font-weight:600}
+  h1{font-size:25px;font-weight:700;letter-spacing:-.4px;position:relative;z-index:1}
+  .hero p{font-size:13.5px;opacity:.85;margin-top:5px;max-width:60ch;line-height:1.5;position:relative;z-index:1}
+  .body{padding:1.7rem 2.2rem 2rem}
+  .drop{border:2px dashed #c2cee0;border-radius:15px;padding:2.4rem 1.5rem;text-align:center;
+    cursor:pointer;transition:all .18s;background:#fbfcfe}
+  .drop:hover,.drop.over{border-color:var(--teal);background:#f4f9fb;transform:translateY(-1px)}
+  .drop.has{border-style:solid;border-color:var(--teal);background:#f0f7fa}
+  .drop .ic{width:52px;height:52px;margin:0 auto .8rem;border-radius:14px;
+    background:linear-gradient(135deg,#eaf2f6,#dde9f0);display:flex;align-items:center;justify-content:center}
+  .drop.has .ic{background:linear-gradient(135deg,var(--teal),var(--teald))}
+  .drop .ic svg{width:26px;height:26px;stroke:var(--teald)}
+  .drop.has .ic svg{stroke:#fff}
+  .drop .lab{font-size:15.5px;font-weight:650}
+  .drop.has .lab{color:var(--navy2)}
+  .drop .sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+  #file{display:none}
+  .run{width:100%;margin-top:1.15rem;padding:.92rem;border:none;border-radius:13px;font-size:15px;
+    font-weight:650;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--navy2),var(--teald));
+    transition:all .18s;box-shadow:0 8px 20px -8px rgba(90,130,152,.6)}
+  .run:hover:not(:disabled){transform:translateY(-1px)}
+  .run:disabled{background:#c2cee0;cursor:not-allowed;box-shadow:none}
+  .steps{margin-top:1.25rem;display:grid;gap:7px}
+  .step{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:11px;font-size:13.5px;
+    color:var(--muted);background:#f7f9fc;border:1px solid transparent;transition:all .15s}
+  .step .dot{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;
+    justify-content:center;font-size:12px;background:#e5eaf1;color:#9aa6b6;font-weight:700}
+  .step.active{background:#eff5f9;color:var(--navy2);border-color:#d6e5ee}
+  .step.active .dot{background:var(--teal);color:#fff;animation:pulse 1.1s ease-in-out infinite}
+  .step.done{background:#f0f6f2;color:#4a7d61}
+  .step.done .dot{background:var(--sage);color:#fff}
+  .step.err{background:#faf0f2;color:#8f5566}
+  .step.err .dot{background:var(--rose);color:#fff}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(124,166,188,.5)}50%{box-shadow:0 0 0 6px rgba(124,166,188,0)}}
+  .results{margin-top:1.4rem;animation:rise .35s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .rlabel{font-size:11.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#9aa6b6;margin-bottom:.7rem}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:1.1rem}
+  .kpi{border-radius:14px;padding:1rem 1.1rem;border:1px solid var(--line);background:#fff}
+  .kpi .n{font-size:27px;font-weight:750;letter-spacing:-.5px;line-height:1}
+  .kpi .t{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .kpi.alert{background:linear-gradient(160deg,#fdf2e8,#fff);border-color:#f3ddc4}
+  .kpi.alert .n{color:var(--alert)}
+  .kpi.rose .n{color:var(--rose)}
+  .kpi.navy .n{color:var(--navy2)}
+  .sheets{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:1.2rem}
+  .sheets .row{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;
+    font-size:13.5px;border-bottom:1px solid var(--line);background:#fff}
+  .sheets .row:last-child{border-bottom:none}
+  .sheets .row .name{display:flex;align-items:center;gap:10px;font-weight:550}
+  .sheets .row .tag{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .sheets .row .count{font-size:12.5px;font-weight:700;color:var(--navy2);background:#eef3f8;
+    padding:3px 10px;border-radius:20px;min-width:34px;text-align:center}
+  .dl{width:100%;padding:.92rem;border-radius:13px;font-size:15px;font-weight:650;cursor:pointer;
+    background:linear-gradient(135deg,var(--sage),#6b9480);color:#fff;border:none;display:flex;
+    align-items:center;justify-content:center;gap:9px;transition:all .18s;box-shadow:0 8px 20px -8px rgba(127,168,145,.6)}
+  .dl:hover{transform:translateY(-1px)}
+  .dl svg{width:18px;height:18px}
+  .err-box{margin-top:1rem;padding:.85rem 1.1rem;border-radius:12px;font-size:13px;
+    background:#faf0f2;border:1px solid #ecd6dc;color:#8f5566}
+  .hidden{display:none}
+  .spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.4);
+    border-top-color:#fff;border-radius:50%;animation:rot .7s linear infinite;vertical-align:-2px;margin-right:7px}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .foot{text-align:center;font-size:11.5px;color:#9aa6b6;margin-top:1.3rem}
 </style>
 </head>
 <body>
-<div class="card">
-  <div class="logo-row">
-    <span class="logo-badge">QIS</span>
-    <span style="font-size:13px;color:#888;">Packaging Pty Ltd</span>
-  </div>
-
-  <h1>SOH Processor</h1>
-  <p class="subtitle">Upload your Stock on Hand export. The tool filters, sorts, and builds all summary tabs automatically — then hands you back a ready-to-use workbook.</p>
-
-  <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
-    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-      <polyline points="14 2 14 8 20 8"/>
-      <line x1="12" y1="18" x2="12" y2="12"/>
-      <polyline points="9 15 12 12 15 15"/>
-    </svg>
-    <div class="dz-label" id="dz-label">Drop your SOH .xlsx file here</div>
-    <div class="dz-sub" id="dz-sub">or click to browse</div>
-  </div>
-  <input type="file" id="file-input" accept=".xlsx" />
-
-  <button class="btn-run" id="btn-run" disabled onclick="runProcessor()">Process SOH file</button>
-
-  <div id="progress" class="progress hidden">
-    <div class="progress-step step-pending" id="s1"><span class="icon">○</span><span>Reading SOH file</span></div>
-    <div class="progress-step step-pending" id="s2"><span class="icon">○</span><span>Filtering &amp; sorting rows</span></div>
-    <div class="progress-step step-pending" id="s3"><span class="icon">○</span><span>Building Low Stock Summary</span></div>
-    <div class="progress-step step-pending" id="s4"><span class="icon">○</span><span>Building Small Pack Low Stock (paper bags)</span></div>
-    <div class="progress-step step-pending" id="s5"><span class="icon">○</span><span>Building Low Stock — 0 On Order</span></div>
-    <div class="progress-step step-pending" id="s6"><span class="icon">○</span><span>Generating workbook</span></div>
-  </div>
-
-  <div id="results" class="hidden">
-    <div class="section-divider">Results</div>
-    <div class="stats-grid">
-      <div class="stat-card"><div class="stat-label">Visible rows</div><div class="stat-val" id="stat-visible">—</div></div>
-      <div class="stat-card"><div class="stat-label">Low stock items</div><div class="stat-val" id="stat-low">—</div></div>
-      <div class="stat-card"><div class="stat-label">0 on order</div><div class="stat-val" id="stat-noorder">—</div></div>
+<div class="shell">
+  <div class="card">
+    <div class="hero">
+      <div class="brand"><div class="mark">QIS</div>
+        <div class="co">Packaging Pty Ltd<strong>Purchasing Tools</strong></div></div>
+      <h1>SOH Processor</h1>
+      <p>Drop in your Stock on Hand export &mdash; it filters, sorts and builds the full styled workbook: dashboard, out of stock, low stock, small packs and the complete list.</p>
     </div>
-    <button class="btn-download" id="btn-download" onclick="downloadFile()">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      Download processed workbook
-    </button>
+    <div class="body">
+      <div class="drop" id="drop" onclick="document.getElementById('file').click()">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+          <line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg></div>
+        <div class="lab" id="dlab">Drop your SOH file here</div>
+        <div class="sub" id="dsub">or click to browse &middot; .xlsx</div>
+      </div>
+      <input type="file" id="file" accept=".xlsx" />
+      <button class="run" id="run" disabled onclick="runProcessor()">Process SOH file</button>
+      <div id="steps" class="steps hidden">
+        <div class="step" id="s1"><span class="dot">1</span><span>Reading SOH file</span></div>
+        <div class="step" id="s2"><span class="dot">2</span><span>Filtering &amp; sorting</span></div>
+        <div class="step" id="s3"><span class="dot">3</span><span>Building dashboard &amp; summary sheets</span></div>
+        <div class="step" id="s4"><span class="dot">4</span><span>Styling workbook</span></div>
+      </div>
+      <div id="results" class="results hidden">
+        <div class="rlabel">Snapshot</div>
+        <div class="kpis">
+          <div class="kpi alert"><div class="n" id="k-nopo">&mdash;</div><div class="t">No PO raised &middot; order now</div></div>
+          <div class="kpi rose"><div class="n" id="k-out">&mdash;</div><div class="t">Out of stock</div></div>
+          <div class="kpi navy"><div class="n" id="k-low">&mdash;</div><div class="t">Low stock (1&ndash;4)</div></div>
+        </div>
+        <div class="rlabel">Sheets in your workbook</div>
+        <div class="sheets" id="sheets"></div>
+        <button class="dl" onclick="downloadFile()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download workbook</button>
+      </div>
+      <div id="err" class="err-box hidden"></div>
+    </div>
   </div>
-
-  <div id="error-box" class="error-box hidden"></div>
+  <div class="foot">Runs entirely in your browser &middot; nothing is uploaded anywhere</div>
 </div>
-
 <script>
-let uploadedFile = null;
-let resultBlob = null;
-
-const dropZone = document.getElementById('drop-zone');
-const fileInput = document.getElementById('file-input');
-const btnRun = document.getElementById('btn-run');
-
-dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-dropZone.addEventListener('drop', e => {
-  e.preventDefault();
-  dropZone.classList.remove('drag-over');
-  const f = e.dataTransfer.files[0];
-  if (f && f.name.endsWith('.xlsx')) setFile(f);
-  else showError('Please upload an .xlsx file.');
-});
-fileInput.addEventListener('change', () => { if (fileInput.files[0]) setFile(fileInput.files[0]); });
-
-function setFile(f) {
-  uploadedFile = f;
-  dropZone.classList.add('has-file');
-  document.getElementById('dz-label').textContent = f.name;
-  document.getElementById('dz-sub').textContent = (f.size / 1024).toFixed(0) + ' KB — ready to process';
-  btnRun.disabled = false;
-  document.getElementById('error-box').classList.add('hidden');
+const SKU_SET=new Set(["CR1000X400","P101000","1000TUBE100UM","SC100","100TUBE50UM","P10RL","110TUBE100UM","KP1200","P101200","WN1215","125TUBE100UM","STRDISP12X1000","P20","P10","P10150050M","150TUBE100UM","150TUBE50UM","STRDISP15X1000","OPENSEAL19MM","STRDISP19X1000","N2LW","200TUBE100UM","200TUBE150UM","250TUBE100UM","250TUBE150UM","SC025","3.5ICEBAG","P10300","CR300X400","300TUBE100UM","SC035","P10375","P20375","P10H","CR400X400","KP45080","KP450","WN450","P10500","P1050010M","CR500X100","CR500X400","P20500","P10W","500TUBE100UM","SC050","5KGICEBAG","CR600X400","KP600","WN600","610TUBE30UM","CR700X400","700TUBE35UM","P10750","CR750X400","KP750","P20750","P1075050M","WN750","750TUBE100UM","75TUBE100UM","800TUBE75UMBLK","810TUBE35UM","KP900","WN915","QCBBLK6","QCB6","MEDAQUA","MEDAQUA50","QCBBLK3","MEDBLACK","MEDBLACK50","BMEDBR","BMEDBR50","BMEDWH","BMEDWH50","MEDBR","MEDBR50","MEDLIME","MEDLIME50","MEDORANGE","MEDORANGE50","MEDPINK","MEDPINK50","MEDPURPLE","MEDPURPLE50","MEDRED","MEDRED50","QCB3","MEDWH","MEDWH50","MEDYELLOW","MEDYELLOW50","SMLAQUA","SMLAQUA50","QCBBLK2","SMLBLACK","SMLBLACK50","BSMLBR","BSMLBR50","BSMLWH","BSMLWH50","SMLBR","SMLBR50","SMLLIME","SMLLIME50","SMLORANGE","SMLORANGE50","SMLPINK","SMLPINK50","SMLPURPLE","SMLPURPLE50","SMLRED","SMLRED50","QCB2","SMLWH","SMLWH50","SMLYELLOW","SMLYELLOW50","JRAQUA","JRAQUA50","QCBBLK1","JRBLACK","JRBLACK50","JRBR","JRBR50","JRLIME","JRLIME50","JRORANGE","JRORANGE50","JRPINK","JRPINK50","JRPURPLE","JRPURPLE50","JRRED","JRRED50","QCB1","JRWH","JRWH50","JRYELLOW","JRYELLOW50","WPABSBRN","WPABRED","AFT660X400","AFT750X500","P10A","MINAQUA","MINAQUA50","NWPPAQUA","BPSUMMER","BPVANILLA","WPBWSTRIPE","EBGLSMLBLK","EBGLSMLBLK50","EBGLMEDBLK","EBGLLGEBLK","QCBBLK4","QCBBLK5","QCBBLK7","QCBBLK8","QCBBLK9","WBBGLBKS","PTS8401680","MINBLACK","MINBLACK50","NWPPBLACK","EGLXSMLBLK","EGLXSMLBLK50","EGLSMLBLK","EGLSMLBLK50","BPBLACK","WPBLACK","WPPBLU","BPT10007535","BPT13009035","BPT15010035","BPT16016035","BPT17012035","BPT18005035","BPT18007535","BPT20012535","BPT23015535","BPT23016535","BPT25012535","BPT25018035","BPT25020035","BPT26026035","BPT30020035","BPT30007535","BPT30523035","BPT31531535","BPT33023035","BPT36025035","BPT38028035","BPT40530535","BPT41025035","BPT45035035","BPT45530535","BPT08005035","BPT52542035","BPT09509535","BXSMLBR50","BXSMLBR","BLGEBR","BLGEBR25","BLGEWH","BLGEWH25","WINE6CB","BOXRLGE","BOX6","BOX1","BOX2","BOX3","BOX7","BOX5","BOX4","BOXRSML","BOX8","BOXRMED","XSMLBR50","XSMLBR","MINBR50","MINBR","LGEBR","LGEBR50","XLGEBR","XLGEBR25","SOS1","SOS2","SOS25","SOS3","SOS4","SOS5","MP000","MP00","MP1","MP2","MP4","MP5","MP6","MP7","NQDBRNGT","TASML","TASML50","TAMED","TAMED50","TALGE","TALGE20","P10B000","P10B00","P10B2","P10B4","P10B5","P10B150X22040","P10B240X34550","P10B305X40050","P10B360X47050","WBBDBRSB","CFBLK100UM","CFBLK200UM","Y15297","CALICO46X37BP","CL1","CL1R","ADC10008","ADC10022","ADC10023","ADC10025","ADC10026","ADC10010","ADC10009","ADC10029","ADC10012","ADC10014","ADC10038","ADC10042","ADC10016","ADC10018","ADC10036","ADC10002","ADC10004","ADC10019","CFNAT50UM","CFNAT150UM","CFWH100UM","CFNAT100UM","TR1000ML","TR500ML","TR650ML","CR710ML","TR750ML","CRLID","CLID","WPWVCHA","WPXSBLK","WPCGRE","S2PLAIN","120BINNAT","CS1000X1000","CS500X700","PP101TR48X75","PTS8401680N","POUCH205X138","POUCH230X160","POUCH260X190","POUCH345X235","POUCH205X138SL","POUCH230X160SL","POUCH260X190SL","POUCH345X235SL","240BINNAT","352YO18X25","WPXMTG","860NR50X80","WPCOPPER","CORRO4","CORRO5","CORRO6","CORRO3","CRIMP19MM","CROLI5","CRRED5","CRSVR5","CRWHT5","BPDKBLUE","BPDKCERISE","WPDKGREEN","NWD","NWDPACK","DBJEWBR50","DBJEWBR","DJRBR","DJRBR50","DBSMLBR","DMEDBR","DMEDBR50","DBSMLBR50","DXLGEBR","DXLGEBR50","WBBDBRD","WBBDBRS","P10S","SRANR25","SRCER10","SRGLD10","SRNUD10","SRNUD25","SRRBL25","SRSAG10","SRVIO25","SRWHT25","SRYEL25","CALICO12X8DS","CALICO20X10DS","CALICO21X15DS","CALICO30X20DS","CALICO35X25DS","CALICO40X30DS","CALICO50X40DS","CALICO60X50DS","NWXL","NWXLPACK","DCLXLGEBGBK","DCLXLGEBGWH","RRRXLGE","DCLSMLBLK","DCLSMLWHT","801OWF48X45","1FLATBROWN","1SATBROWN","12SATBROWN","2SATBROWN","2FLATBROWN","3FLATBROWN","4SATBROWN","6FLATBROWN","8FLATBROWN","1FLATGLASS","2FLATGLASS","1FLATWHITE","1SATWHITE","2SATWHITE","2FLATWHITE","3FLATWHITE","6FLATWHITE","8FLATWHITE","TRLAV30","TRRED30","TRVIO30","TRWHT30","455AFR48X66","6865RW48X66","WPGSTAR","WPGOLD","EPI120","EPI240","EPI73","EPI82","BPGREY","GGBLK25","GGWHT25","HLFFLATWHT","PP075100HB","PP115130HB","PP125130HB","PP100150HB","PP105160HB","PP120170HB","PP170170HB","PP100180HR","PP075180HB","PP138190HB","PP125200HB","PP115230HB","PP165230HR","PP125250HB","PP260260HB","PP075300HR","PP315315HB","PP230330HB","PP050075HB","PP065090HB","PP090090HB","VHIB1000","VHIB200","VHIB200C","VHIB300","VHIB300C","VHIB400","VHIB400C","VHIB500","VHIB500C","VHIB600","VHIB800","P10SX","PB1525X1015100","PB205X125X100","PB230X150X100","PB305X205X100","PB380X255X100","PB455X305X100","PB500X350X100","PB610X380X100","PB700X450X150","PB810X455X100","PB864X485X100","PB915X610X100","STRHB19X1000","HC1","HC2","HC5","HC6","HC7","BBS-13","BPHGREEN","ADM51-IE","JRPCRE","JRPNAT","BPKRAFT","2BBPAPER","1BBPAPER","4800AFR48X48","4850RKP48X25","280AKP48X50","3BBPAPER","DCMLGEAQUA","DCLLGEBK","DCMLGEBLACK","DCLLGECLR","CUTTERLGE","DCMLGEGOLD","DCMLGELIME","DCMLGEORANGE","DCMLGEPINK","DCMLGEPURPLE","DCMLGERED","DCMLGESILVER","BLADESLGE","DCLLGEWH","DCMLGEWHITE","RRRLARGE","DCMLGEYELLOW","PB1525X1015X50","BPLBLUE","BPLILAC","MINLIME","MINLIME50","NWPPLIME","BPLIME","WPRTPROMO","8801CM36X50","MAXI1","MAXI2","MAXI3","MAXI4","MAXI5","MAXI6","MGRSB180X100","MGRSB230X125","MGRSB255X150","MGRSB280X180","MGRSB305X205","DCMMEDAQUA","DCLMEDBLK","DCMMEDBLACK","DCLMEDBGBK","NWM","NWMPACK","DCLMEDCLR","DCMMEDGOLD","DCMMEDLIME","DCMMEDORANGE","DCMMEDPINK","DCMMEDPURPLE","DCMMEDRED","DCMMEDSILVER","DCLMEDWHT","DCMMEDWHITE","DCLMEDBGWHT","RRRMEDIUM","DCMMEDYELLOW","BUCKMET19MM","BPMOSS","WPTLNAVY","BPNVBLUE","MINORANGE","MINORANGE50","NWPPORANGE","BPORANGE","1100A48X75","PP100TR48X75","TDLN","TDPG","PP105BR48X75","PP105TR48X75","PP30TR48X75","WPPWCHA","SMLGIFAQU","MEDGIFAQU","SMLGIFBLK","MEDGIFBRN","SMLGIFBRN","SMLGIFORA","MEDGIFORA","SMLGIFPNK","MEDGIFPNK","SMLGIFPUR","MEDGIFPUR","SMLGIFRED","MEDGIFRED","SMLGIFWH","MEDGIFWH","SMLGIFYEL","MEDGIFYEL","PDISP1200","PDISP600","PDISP900","TT3P","MINPINK","MINPINK50","NWPPPINK","BPPINK","ZIP180X255","BUCKPLAS12MM","BUCKPLAS15MM","ZIP230X325","ZIP255X370","ZIP255X405","ZIP340X485","ZIP255X370H","ZIP340X485H","WPSWAQU","PB150X100X50","PB180X100X35","PB180X115X50","PB205X125X35","PB230X125X35","PB205X135X50","PB230X150X35","PB230X150X50","PB305X150X50","PB255X205X35","PB255X205X50","PB305X205X35","PB305X205X50","PB305X205X75","PB330X230X35","PB380X230X35","PB405X230X35","PB405X230X50","PB305X255X35","PB380X255X35","PB380X255X75","PB405X255X35","PB405X255X50","PB455X255X35","PB405X305X35","PB455X305X35","PB455X305X50","PB455X305X75","PB510X355X35","PB510X355X50","PB610X355X50","PB760X380X50","PB610X455X35","PB610X455X50","PB710X455X75","PB760X510X35","PB915X510X35","PB915X610X50","PB915X710X50","PB230X75X50","PP14012550","PP15010030","PP18510030","PP19010030","PP20512550","PP20515050","PP23015050","PP23510030","PP24016530","PP27015050","PP29014630","PP29019030","PP30018050","PP30510030","PP36018050","CVB200x150x70","CVB300x165x70","CVB300x200x70","CVB350x250x70","CVB400x400x70","DVB200x150x85","DVB300x200x85","DVB400x280x85","STRNAT20UM","STRNAT23UM","STRBLK25UM","STRNAT25UM","MINPURPLE","MINPURPLE50","NWPPPURPLE","RRRXLGEC","RRRLARGEBLKC","RRRLARGEC","RRRMEDIUMC","RRRSMALLC","QTRFLATWHT","WBMPRS","WPRJOY","WPRSANTA","WBMRDS","MINRED","MINRED50","WPPKRED","NWPPRED","BPRED","WPRWST","WPRED","VHIB1000REPAIR","VHIB200REPAIR","VHIB200CREPAIR","VHIB300REPAIR","VHIB300CREPAIR","VHIB400REPAIR","VHIB400CREPAIR","VHIB500REPAIR","VHIB500CREPAIR","VHIB600REPAIR","VHIB800REPAIR","RSB200X200HUN","RSB200X200","RSBWOP125X100","RSBWOP200X125","RSBWOP230X150","WOP230155100","RSBWOP305X230","WOP320230100","RSBWOP75X50","RSBWOP100X75","RSBWOP150X90","WOP155100100","RSB330X230","RSB125X100","RSB150X100","RSB180X100","RSB205X100","RSB205X125","RSB205X150","RSB205X150X75","RSB230X150","RSB230X150X75","RSB255X205","RSB255X205X75","RSB305X205","RSB305X205X75","RSB305X230","RSB305X230X75","RSB330X230X75","RSB305X255","RSB380X280","RSB380X280X75","RSB405X305","RSB330X330","RSB405X355","RSB405X355X75","RSB508X380","RSB510X380X75","RSB50X38","RSB75X50","RSB75X50X75","RSB90X60","RSB100X75","RSB100X75X75","RSB125X75","RSB100X90","RSB150X90","RSB150X90X75","RUNTBR50","RUNTBR","SCISSORS","SLF","SLGWC","SLHWC","SLH","SLTWU","SLTLO","CALICO38X30SS","CALICO42X38SS","WPHOHO10","WPSSTAR","WBMSVS","WPSTSIL","WPSILVER","P1","P2","P4","P5","P6","P7","POUCHK205X138","POUCHK345X235","POUCHKW205X138","POUCHKW260X190","POUCHKW345X235","DCLBABBLK","DCMSMLBLACK","NWS","NWSPACK","DCLBABCLR","DCLBABWHT","DCMSMLWHITE","QDCLSMLWHT","RRRSMALL","WPSPEGR","630PPTR12X66","TDDESK","IP250","T981","PH002","TENSIONER","CALBLK38X30H2","CALICO38X30H2","CAL42X38LONG","CAL42X38SHORT","BPVIOLET","GREENPAK","PAPCWA4","EBGLSMLWH","EBGLSMLWH50","EBGLMEDWH","EBGLLGEWH","QCB4","QCB5","QCB7","QCB8","QCB9","WPWHDOTS","WBBGLWHS","12SATWHITE","XSMLWH50","XSMLWH","MINWH50","MINWH","LGEWH","LGEWH50","XLGEWH","XLGEWH25","NWPPWHITE","EGLXSMLWH","EGLXSMLWH50","EGLSMLWH","EGLSMLWH50","TASMLWH","TASMLWH50","TAMEDWH","TAMEDWH50","TALGEWH","TALGEWH20","BPWHITE","WPWHITE","DCLXXLBGWH","MINYELLOW","MINYELLOW50","NWPPYELLOW","BPYELLOW"]);
+const DISCONTINUED=new Set(["TRLAV30","SRBLK10","SRSVR25","SRDPK10","CROLI5","TRCER30","TRYEL30","GGWHT25","SRCER10","TROLI30","TRLPK30","SRVIO25","SRRED25","SRGLD10","SRCER25","SRRBL25","SRNUD25","SROLI25","SROLI10","GGRED25","SRNUD10","CRSVR5","GGBLK25","SRBLK25","SRYEL25","KNF4","N1LW","CR520ML","N2LW","SC070","SC035","CR225ML","NQDWGT","CR300ML","CR440ML","CR620ML","POUCHK205X138","POUCHK230X160","POUCHK345X235","POUCHKW205X138","POUCHKW260X190","POUCHKW230X160","POUCHKW345X235","TALGEWH","TALGEWH20","TAMEDWH","TAMEDWH50","TASMLWH","TASMLWH50","DMEDBR","DMEDBR50","BXSMLBR","BXSMLBR50","DBJEWBR","DBJEWBR50","MEDGIFPNK","MEDGIFYEL","SMLRED","SMLRED50","MEDAQUA","MEDAQUA50","MEDGIFORA","SMLGIFORA","MEDGIFLIM","SMLGIFLIM","MEDORANGE","MEDORANGE50","MEDGIFBLK","ADC10038","ADC10025","ADC10018","ADC10014","WPSWAQU","WPPWCHA","WBMSVS","WPFLGREEN","WPABSBRN","WPTLNAVY","WPCOPPER","WPPBLU","MGRSB280X180","MGRSB305X205","HC4","HC6","QDCLSMLWHT","4800AFR48X48","BEER6CB","JRPAPP","DVB400x280x85","P10R"]);
+const SMALL_PACK_LIST=new Set(["BMEDBR50","BMEDWH50","BSMLBR50","BSMLWH50","BXSMLBR50","DBJEWBR50","DBSMLBR50","DJRBR50","DMEDBR50","DXLGEBR50","EBGLSMLBLK50","EBGLSMLWH50","EGLSMLBLK50","EGLSMLWH50","EGLXSMLBLK50","EGLXSMLWH50","JRAQUA50","JRBLACK50","JRBR50","JRLIME50","JRORANGE50","JRPINK50","JRPURPLE50","JRRED50","JRWH50","JRYELLOW50","LGEBR50","LGEWH50","MEDAQUA50","MEDBLACK50","MEDBR50","MEDLIME50","MEDORANGE50","MEDPINK50","MEDPURPLE50","MEDRED50","MEDWH50","MEDYELLOW50","MINAQUA50","MINBLACK50","MINBR50","MINLIME50","MINORANGE50","MINPINK50","MINPURPLE50","MINRED50","MINWH50","MINYELLOW50","RUNTBR50","SMLAQUA50","SMLBLACK50","SMLBR50","SMLWH50","SMLYELLOW50","TAMED50","TAMEDWH50","TASML50","TASMLWH50","XSMLBR50","XSMLWH50","BLGEBR25","BLGEWH25","XLGEBR25","XLGEWH25","TALGE20","TALGEWH20","NWDPACK","NWMPACK","NWSPACK","NWXLPACK","SMLGIFBRN","MEDGIFBRN"]);
+/* ============ UI wiring ============ */
+let uploadedFile=null,resultBlob=null;
+const drop=document.getElementById('drop'),fileInput=document.getElementById('file'),runBtn=document.getElementById('run');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.name.toLowerCase().endsWith('.xlsx'))setFile(f);else showError('Please upload an .xlsx file.')});
+fileInput.addEventListener('change',()=>{if(fileInput.files[0])setFile(fileInput.files[0])});
+function setFile(f){uploadedFile=f;drop.classList.add('has');
+  document.getElementById('dlab').textContent=f.name;
+  document.getElementById('dsub').textContent=(f.size/1024).toFixed(0)+' KB \u00b7 ready';
+  runBtn.disabled=false;
+  document.getElementById('err').classList.add('hidden');
   document.getElementById('results').classList.add('hidden');
-  document.getElementById('progress').classList.add('hidden');
-  resetSteps();
-}
+  document.getElementById('steps').classList.add('hidden');resetSteps()}
+const SIDS=['s1','s2','s3','s4'];
+function resetSteps(){SIDS.forEach((id,i)=>{const e=document.getElementById(id);e.className='step';e.querySelector('.dot').textContent=String(i+1)})}
+function setStep(id,st){const e=document.getElementById(id),d=e.querySelector('.dot');e.className='step '+st;
+  d.textContent=st==='active'?'\u00b7':st==='done'?'\u2713':st==='err'?'\u2717':String(SIDS.indexOf(id)+1)}
+function showError(m){const b=document.getElementById('err');b.textContent=m;b.classList.remove('hidden')}
 
-function resetSteps() {
-  ['s1','s2','s3','s4','s5','s6'].forEach(id => {
-    const el = document.getElementById(id);
-    el.className = 'progress-step step-pending';
-    el.querySelector('.icon').textContent = '○';
-  });
-}
+/* ============ rules ============ */
+const EXCLUDE_EXACT=new Set(["BPVANILLA","P10A","P10SX","BBS-13","WPABRED"]);
+const WP_KEEP=new Set(["WPWHITE","WPBLACK","WPGOLD","WPSILVER","WPGSTAR","WPSSTAR"]);
+const CUSTOM_RE=/\dC\dS/i;
+function isExcluded(code){const u=code.toUpperCase().trim();
+  if(EXCLUDE_EXACT.has(u))return true;
+  if(u.startsWith("POUCHK"))return true;
+  if(u.startsWith("POUCH")&&u.endsWith("SL"))return true;
+  if(u.startsWith("WP")&&!WP_KEEP.has(u))return true;
+  return false}
 
-function setStep(id, state) {
-  const el = document.getElementById(id);
-  el.className = 'progress-step step-' + state;
-  const icon = el.querySelector('.icon');
-  if (state === 'active') icon.textContent = '↻';
-  else if (state === 'done') icon.textContent = '✓';
-  else if (state === 'error') icon.textContent = '✕';
-  else icon.textContent = '○';
-}
+/* ============ palette ============ */
+const NAVY='FF34465F',NAVY2='FF47597A',TEAL='FF7CA6BC',TEALD='FF5A8298',
+ ROSE='FFA9788A',ROSEL='FFF3EAEE',SAND='FFBE9160',SANDL='FFF7F0E5',
+ SAGE='FF7FA891',SAGEL='FFEDF4EF',ALERT='FFE2761B',ALERTL='FFFBE4CC',
+ SLATE='FF6B7688',LINE='FFDFE6EE',ZEBRA='FFF7FAFC',WHITE='FFFFFFFF',INK='FF1A2233';
 
-function showError(msg) {
-  const box = document.getElementById('error-box');
-  box.textContent = msg;
-  box.classList.remove('hidden');
-}
+const F=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+const FT=(sz,b,c,i)=>({name:'Calibri',size:sz||11,bold:!!b,color:{argb:c||INK},italic:!!i});
+const AL=(h,w)=>({horizontal:h||'left',vertical:'middle',wrapText:!!w});
+const BD=c=>{const s={style:'thin',color:{argb:c||LINE}};return{top:s,left:s,bottom:s,right:s}};
 
-const SKU_SET = new Set(`CR1000X400 P101000 1000TUBE100UM SC100 100TUBE50UM P10RL 110TUBE100UM KP1200 P101200 WN1215 125TUBE100UM STRDISP12X1000 P20 P10 P10150050M 150TUBE100UM 150TUBE50UM STRDISP15X1000 OPENSEAL19MM STRDISP19X1000 N2LW 200TUBE100UM 200TUBE150UM 250TUBE100UM 250TUBE150UM SC025 3.5ICEBAG P10300 CR300X400 300TUBE100UM SC035 P10375 P20375 P10H CR400X400 KP45080 KP450 WN450 P10500 P1050010M CR500X100 CR500X400 P20500 P10W 500TUBE100UM SC050 5KGICEBAG CR600X400 KP600 WN600 610TUBE30UM CR700X400 700TUBE35UM P10750 CR750X400 KP750 P20750 P1075050M WN750 750TUBE100UM 75TUBE100UM 800TUBE75UMBLK 810TUBE35UM KP900 WN915 QCBBLK6 QCB6 MEDAQUA MEDAQUA50 QCBBLK3 MEDBLACK MEDBLACK50 BMEDBR BMEDBR50 BMEDWH BMEDWH50 MEDBR MEDBR50 MEDLIME MEDLIME50 MEDORANGE MEDORANGE50 MEDPINK MEDPINK50 MEDPURPLE MEDPURPLE50 MEDRED MEDRED50 QCB3 MEDWH MEDWH50 MEDYELLOW MEDYELLOW50 SMLAQUA SMLAQUA50 QCBBLK2 SMLBLACK SMLBLACK50 BSMLBR BSMLBR50 BSMLWH BSMLWH50 SMLBR SMLBR50 SMLLIME SMLLIME50 SMLORANGE SMLORANGE50 SMLPINK SMLPINK50 SMLPURPLE SMLPURPLE50 SMLRED SMLRED50 QCB2 SMLWH SMLWH50 SMLYELLOW SMLYELLOW50 JRAQUA JRAQUA50 QCBBLK1 JRBLACK JRBLACK50 JRBR JRBR50 JRLIME JRLIME50 JRORANGE JRORANGE50 JRPINK JRPINK50 JRPURPLE JRPURPLE50 JRRED JRRED50 QCB1 JRWH JRWH50 JRYELLOW JRYELLOW50 WPABSBRN WPABRED AFT660X400 AFT750X500 P10A MINAQUA MINAQUA50 NWPPAQUA BPSUMMER BPVANILLA WPBWSTRIPE EBGLSMLBLK EBGLSMLBLK50 EBGLMEDBLK EBGLLGEBLK QCBBLK4 QCBBLK5 QCBBLK7 QCBBLK8 QCBBLK9 WBBGLBKS PTS8401680 MINBLACK MINBLACK50 NWPPBLACK EGLXSMLBLK EGLXSMLBLK50 EGLSMLBLK EGLSMLBLK50 BPBLACK WPBLACK WPPBLU BPT10007535 BPT13009035 BPT15010035 BPT16016035 BPT17012035 BPT18005035 BPT18007535 BPT20012535 BPT23015535 BPT23016535 BPT25012535 BPT25018035 BPT25020035 BPT26026035 BPT30020035 BPT30007535 BPT30523035 BPT31531535 BPT33023035 BPT36025035 BPT38028035 BPT40530535 BPT41025035 BPT45035035 BPT45530535 BPT08005035 BPT52542035 BPT09509535 BXSMLBR50 BXSMLBR BLGEBR BLGEBR25 BLGEWH BLGEWH25 WINE6CB BOXRLGE BOX6 BOX1 BOX2 BOX3 BOX7 BOX5 BOX4 BOXRSML BOX8 BOXRMED XSMLBR50 XSMLBR MINBR50 MINBR LGEBR LGEBR50 XLGEBR XLGEBR25 SOS1 SOS2 SOS25 SOS3 SOS4 SOS5 MP000 MP00 MP1 MP2 MP4 MP5 MP6 MP7 NQDBRNGT TASML TASML50 TAMED TAMED50 TALGE TALGE20 P10B000 P10B00 P10B2 P10B4 P10B5 P10B150X22040 P10B240X34550 P10B305X40050 P10B360X47050 WBBDBRSB CFBLK100UM CFBLK200UM Y15297 CALICO46X37BP CL1 CL1R ADC10008 ADC10022 ADC10023 ADC10025 ADC10026 ADC10010 ADC10009 ADC10029 ADC10012 ADC10014 ADC10038 ADC10042 ADC10016 ADC10018 ADC10036 ADC10002 ADC10004 ADC10019 CFNAT50UM CFNAT150UM CFWH100UM CFNAT100UM TR1000ML TR500ML TR650ML CR710ML TR750ML CRLID CLID WPWVCHA WPXSBLK WPCGRE S2PLAIN 120BINNAT CS1000X1000 CS500X700 PP101TR48X75 PTS8401680N POUCH205X138 POUCH230X160 POUCH260X190 POUCH345X235 POUCH205X138SL POUCH230X160SL POUCH260X190SL POUCH345X235SL 240BINNAT 352YO18X25 WPXMTG 860NR50X80 WPCOPPER CORRO4 CORRO5 CORRO6 CORRO3 CRIMP19MM CROLI5 CRRED5 CRSVR5 CRWHT5 BPDKBLUE BPDKCERISE WPDKGREEN NWD NWDPACK DBJEWBR50 DBJEWBR DJRBR DJRBR50 DBSMLBR DMEDBR DMEDBR50 DBSMLBR50 DXLGEBR DXLGEBR50 WBBDBRD WBBDBRS P10S SRANR25 SRCER10 SRGLD10 SRNUD10 SRNUD25 SRRBL25 SRSAG10 SRVIO25 SRWHT25 SRYEL25 CALICO12X8DS CALICO20X10DS CALICO21X15DS CALICO30X20DS CALICO35X25DS CALICO40X30DS CALICO50X40DS CALICO60X50DS NWXL NWXLPACK DCLXLGEBGBK DCLXLGEBGWH RRRXLGE DCLSMLBLK DCLSMLWHT 801OWF48X45 1FLATBROWN 1SATBROWN 12SATBROWN 2SATBROWN 2FLATBROWN 3FLATBROWN 4SATBROWN 6FLATBROWN 8FLATBROWN 1FLATGLASS 2FLATGLASS 1FLATWHITE 1SATWHITE 2SATWHITE 2FLATWHITE 3FLATWHITE 6FLATWHITE 8FLATWHITE TRLAV30 TRRED30 TRVIO30 TRWHT30 455AFR48X66 6865RW48X66 WPGSTAR WPGOLD EPI120 EPI240 EPI73 EPI82 BPGREY GGBLK25 GGWHT25 HLFFLATWHT PP075100HB PP115130HB PP125130HB PP100150HB PP105160HB PP120170HB PP170170HB PP100180HR PP075180HB PP138190HB PP125200HB PP115230HB PP165230HR PP125250HB PP260260HB PP075300HR PP315315HB PP230330HB PP050075HB PP065090HB PP090090HB VHIB1000 VHIB200 VHIB200C VHIB300 VHIB300C VHIB400 VHIB400C VHIB500 VHIB500C VHIB600 VHIB800 P10SX PB1525X1015100 PB205X125X100 PB230X150X100 PB305X205X100 PB380X255X100 PB455X305X100 PB500X350X100 PB610X380X100 PB700X450X150 PB810X455X100 PB864X485X100 PB915X610X100 STRHB19X1000 HC1 HC2 HC5 HC6 HC7 BBS-13 BPHGREEN ADM51-IE JRPCRE JRPNAT BPKRAFT 2BBPAPER 1BBPAPER 4800AFR48X48 4850RKP48X25 280AKP48X50 3BBPAPER DCMLGEAQUA DCLLGEBK DCMLGEBLACK DCLLGECLR CUTTERLGE DCMLGEGOLD DCMLGELIME DCMLGEORANGE DCMLGEPINK DCMLGEPURPLE DCMLGERED DCMLGESILVER BLADESLGE DCLLGEWH DCMLGEWHITE RRRLARGE DCMLGEYELLOW PB1525X1015X50 BPLBLUE BPLILAC MINLIME MINLIME50 NWPPLIME BPLIME WPRTPROMO 8801CM36X50 MAXI1 MAXI2 MAXI3 MAXI4 MAXI5 MAXI6 MGRSB180X100 MGRSB230X125 MGRSB255X150 MGRSB280X180 MGRSB305X205 DCMMEDAQUA DCLMEDBLK DCMMEDBLACK DCLMEDBGBK NWM NWMPACK DCLMEDCLR DCMMEDGOLD DCMMEDLIME DCMMEDORANGE DCMMEDPINK DCMMEDPURPLE DCMMEDRED DCMMEDSILVER DCLMEDWHT DCMMEDWHITE DCLMEDBGWHT RRRMEDIUM DCMMEDYELLOW BUCKMET19MM BPMOSS WPTLNAVY BPNVBLUE MINORANGE MINORANGE50 NWPPORANGE BPORANGE 1100A48X75 PP100TR48X75 TDLN TDPG PP105BR48X75 PP105TR48X75 PP30TR48X75 WPPWCHA SMLGIFAQU MEDGIFAQU SMLGIFBLK MEDGIFBRN SMLGIFBRN SMLGIFORA MEDGIFORA SMLGIFPNK MEDGIFPNK SMLGIFPUR MEDGIFPUR SMLGIFRED MEDGIFRED SMLGIFWH MEDGIFWH SMLGIFYEL MEDGIFYEL PDISP1200 PDISP600 PDISP900 TT3P MINPINK MINPINK50 NWPPPINK BPPINK ZIP180X255 BUCKPLAS12MM BUCKPLAS15MM ZIP230X325 ZIP255X370 ZIP255X405 ZIP340X485 ZIP255X370H ZIP340X485H WPSWAQU PB150X100X50 PB180X100X35 PB180X115X50 PB205X125X35 PB230X125X35 PB205X135X50 PB230X150X35 PB230X150X50 PB305X150X50 PB255X205X35 PB255X205X50 PB305X205X35 PB305X205X50 PB305X205X75 PB330X230X35 PB380X230X35 PB405X230X35 PB405X230X50 PB305X255X35 PB380X255X35 PB380X255X75 PB405X255X35 PB405X255X50 PB455X255X35 PB405X305X35 PB455X305X35 PB455X305X50 PB455X305X75 PB510X355X35 PB510X355X50 PB610X355X50 PB760X380X50 PB610X455X35 PB610X455X50 PB710X455X75 PB760X510X35 PB915X510X35 PB915X610X50 PB915X710X50 PB230X75X50 PP14012550 PP15010030 PP18510030 PP19010030 PP20512550 PP20515050 PP23015050 PP23510030 PP24016530 PP27015050 PP29014630 PP29019030 PP30018050 PP30510030 PP36018050 CVB200x150x70 CVB300x165x70 CVB300x200x70 CVB350x250x70 CVB400x400x70 DVB200x150x85 DVB300x200x85 DVB400x280x85 STRNAT20UM STRNAT23UM STRBLK25UM STRNAT25UM MINPURPLE MINPURPLE50 NWPPPURPLE RRRXLGEC RRRLARGEBLKC RRRLARGEC RRRMEDIUMC RRRSMALLC QTRFLATWHT WBMPRS WPRJOY WPRSANTA WBMRDS MINRED MINRED50 WPPKRED NWPPRED BPRED WPRWST WPRED VHIB1000REPAIR VHIB200REPAIR VHIB200CREPAIR VHIB300REPAIR VHIB300CREPAIR VHIB400REPAIR VHIB400CREPAIR VHIB500REPAIR VHIB500CREPAIR VHIB600REPAIR VHIB800REPAIR RSB200X200HUN RSB200X200 RSBWOP125X100 RSBWOP200X125 RSBWOP230X150 WOP230155100 RSBWOP305X230 WOP320230100 RSBWOP75X50 RSBWOP100X75 RSBWOP150X90 WOP155100100 RSB330X230 RSB125X100 RSB150X100 RSB180X100 RSB205X100 RSB205X125 RSB205X150 RSB205X150X75 RSB230X150 RSB230X150X75 RSB255X205 RSB255X205X75 RSB305X205 RSB305X205X75 RSB305X230 RSB305X230X75 RSB330X230X75 RSB305X255 RSB380X280 RSB380X280X75 RSB405X305 RSB330X330 RSB405X355 RSB405X355X75 RSB508X380 RSB510X380X75 RSB50X38 RSB75X50 RSB75X50X75 RSB90X60 RSB100X75 RSB100X75X75 RSB125X75 RSB100X90 RSB150X90 RSB150X90X75 RUNTBR50 RUNTBR SCISSORS SLF SLGWC SLHWC SLH SLTWU SLTLO CALICO38X30SS CALICO42X38SS WPHOHO10 WPSSTAR WBMSVS WPSTSIL WPSILVER P1 P2 P4 P5 P6 P7 POUCHK205X138 POUCHK345X235 POUCHKW205X138 POUCHKW260X190 POUCHKW345X235 DCLBABBLK DCMSMLBLACK NWS NWSPACK DCLBABCLR DCLBABWHT DCMSMLWHITE QDCLSMLWHT RRRSMALL WPSPEGR 630PPTR12X66 TDDESK IP250 T981 PH002 TENSIONER CALBLK38X30H2 CALICO38X30H2 CAL42X38LONG CAL42X38SHORT BPVIOLET GREENPAK PAPCWA4 EBGLSMLWH EBGLSMLWH50 EBGLMEDWH EBGLLGEWH QCB4 QCB5 QCB7 QCB8 QCB9 WPWHDOTS WBBGLWHS 12SATWHITE XSMLWH50 XSMLWH MINWH50 MINWH LGEWH LGEWH50 XLGEWH XLGEWH25 NWPPWHITE EGLXSMLWH EGLXSMLWH50 EGLSMLWH EGLSMLWH50 TASMLWH TASMLWH50 TAMEDWH TAMEDWH50 TALGEWH TALGEWH20 BPWHITE WPWHITE DCLXXLBGWH MINYELLOW MINYELLOW50 NWPPYELLOW BPYELLOW`.split(/\s+/));
+/* ============ sheet helpers ============ */
+function banner(ws,row,text,sub,nc){
+  ws.mergeCells(row,1,row,nc);
+  const c=ws.getCell(row,1);c.value=text;c.fill=F(NAVY);c.font=FT(17,true,WHITE);c.alignment=AL('left');
+  ws.getRow(row).height=34;
+  ws.mergeCells(row+1,1,row+1,nc);
+  const c2=ws.getCell(row+1,1);c2.value=sub;c2.fill=F(TEALD);c2.font=FT(10,false,WHITE,true);c2.alignment=AL('left');
+  ws.getRow(row+1).height=18;
+  return row+2}
+function kpi(ws,row,col,w,label,value,accent,light,note){
+  ws.mergeCells(row,col,row,col+w-1);
+  const v=ws.getCell(row,col);v.value=value;v.fill=F(light);v.font=FT(30,true,accent);v.alignment=AL('center');
+  ws.getRow(row).height=42;
+  ws.mergeCells(row+1,col,row+1,col+w-1);
+  const l=ws.getCell(row+1,col);l.value=label;l.fill=F(light);l.font=FT(10,true,accent);l.alignment=AL('center');
+  ws.getRow(row+1).height=16;
+  ws.mergeCells(row+2,col,row+2,col+w-1);
+  const n=ws.getCell(row+2,col);n.value=note||'';n.fill=F(light);n.font=FT(8.5,false,SLATE);n.alignment=AL('center');
+  ws.getRow(row+2).height=14;
+  for(let rr=row;rr<=row+2;rr++)for(let cc=col;cc<col+w;cc++){
+    const cell=ws.getCell(rr,cc);if(!cell.fill)cell.fill=F(light);
+    cell.border={left:{style:'thin',color:{argb:accent}},right:{style:'thin',color:{argb:accent}},
+      top:{style:'thin',color:{argb:rr===row?accent:light}},
+      bottom:{style:'thin',color:{argb:rr===row+2?accent:light}}}}}
+function tableHeader(ws,row,headers,widths){
+  headers.forEach((h,i)=>{const c=ws.getCell(row,i+1);c.value=h;c.fill=F(TEALD);
+    c.font=FT(10,true,WHITE);c.alignment=AL('center',true);c.border=BD(TEALD)});
+  ws.getRow(row).height=26;
+  widths.forEach((w,i)=>{ws.getColumn(i+1).width=w})}
+function sectionBar(ws,row,text,nc,colour){
+  ws.mergeCells(row,1,row,nc);
+  const c=ws.getCell(row,1);c.value='  '+text;c.fill=F(colour);c.font=FT(10.5,true,WHITE);c.alignment=AL('left');
+  ws.getRow(row).height=20;return row+1}
+function qtyStyle(v){
+  if(v<0)return[ROSEL,ROSE];
+  if(v===0)return[SANDL,SAND];
+  if(v===1)return[ROSEL,ROSE];
+  return['FFF5F0E4','FF94743F']}
 
-const CUSTOM_RE = /\dC\dS/i;
-const PACK_RE = /(50|25)$/i;
-const PAPER_BAG_RE = /paper.{0,10}bag|bag.{0,10}paper/i;
+const CORE=["Product Code","Product Description","Sale Days","On Purchase","Qty On Hand","Allocated","Available"];
+const W_CORE=[22,52,11,12,12,11,12];
 
-function toNum(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function writeRow(ws,r,it,i,note,noteCol,alert){
+  const bg=alert?ALERTL:(i%2===0?ZEBRA:WHITE);
+  const qs=qtyStyle(it.avail);
+  const qb=alert?ALERT:qs[0], qf=alert?WHITE:qs[1];
+  const edge=alert?ALERT:LINE;
+  const data=[it.code,it.desc,it.saledays,it.onp,it.onhand,it.alloc,it.avail];
+  data.forEach((val,idx)=>{const ci=idx+1;const c=ws.getCell(r,ci);c.value=val;c.border=BD(edge);
+    if(ci===7){c.fill=F(qb);c.font=FT(11,true,qf);c.alignment=AL('center')}
+    else if(ci===4&&alert){c.fill=F(bg);c.font=FT(10,true,ALERT);c.alignment=AL('center')}
+    else if(ci===1){c.fill=F(bg);c.font=FT(10,true,alert?ALERT:NAVY2);c.alignment=AL('left')}
+    else if(ci===2){c.fill=F(bg);c.font=FT(10,alert,alert?'FF7A4410':INK);c.alignment=AL('left',true)}
+    else{c.fill=F(bg);c.font=FT(10);c.alignment=AL('center')}});
+  if(note){const c=ws.getCell(r,noteCol);c.value='';
+    c.fill=F(alert?ALERTL:'FFFCFAF4');c.font=FT(10,false,SLATE,true);c.alignment=AL('left',true);
+    c.border=BD(alert?ALERT:'FFDCD3BE')}
+  ws.getRow(r).height=20}
 
-function makeHeaderCell(v) {
-  return { v, t: 's', s: { fill: { patternType: 'solid', fgColor: { rgb: '2E75B6' } }, font: { bold: true, color: { rgb: 'FFFFFF' }, name: 'Arial', sz: 11 }, alignment: { horizontal: 'center', vertical: 'center' } } };
-}
-function makeTitleCell(v) {
-  return { v, t: 's', s: { fill: { patternType: 'solid', fgColor: { rgb: '1F3864' } }, font: { bold: true, color: { rgb: 'FFFFFF' }, name: 'Arial', sz: 13 }, alignment: { horizontal: 'center', vertical: 'center' } } };
-}
-function makeSubCell(v) {
-  return { v, t: 's', s: { fill: { patternType: 'solid', fgColor: { rgb: '2E75B6' } }, font: { italic: true, color: { rgb: 'FFFFFF' }, name: 'Arial', sz: 10 }, alignment: { horizontal: 'center', vertical: 'center' } } };
-}
-function makeSectionCell(v, bg) {
-  return { v, t: 's', s: { fill: { patternType: 'solid', fgColor: { rgb: bg } }, font: { bold: true, color: { rgb: 'FFFFFF' }, name: 'Arial', sz: 10 }, alignment: { vertical: 'center' } } };
-}
-
-const HEADERS = ['Product Code','Product Description','Sale Days','On Purchase','Qty On Hand','Allocated','Available Qty','Total Cost'];
-const COLS = ['A','B','C','D','E','F','G','H'];
-
-function addMerge(merges, r, c1, c2) { merges.push({ s: { r, c: c1 }, e: { r, c: c2 } }); }
-
-function buildSummarySheet(title, subtitle, sections) {
-  const ws = {};
-  const merges = [];
-  let r = 0;
-
-  ws['A1'] = makeTitleCell(title);
-  addMerge(merges, r, 0, 7); r++;
-  ws['A2'] = makeSubCell(subtitle);
-  addMerge(merges, r, 0, 7); r++;
+/* ============ sheet builders ============ */
+function sheetDashboard(wb,title,d){
+  const ws=wb.addWorksheet('Dashboard',{views:[{showGridLines:false,state:'frozen',ySplit:2}],
+    properties:{tabColor:{argb:NAVY}}});
+  const NC=12;
+  for(let i=1;i<=NC;i++)ws.getColumn(i).width=11.5;
+  let r=banner(ws,1,'STOCK ON HAND — PURCHASING DASHBOARD',title,NC);r++;
+  ws.mergeCells(r,1,r+3,4);
+  const h=ws.getCell(r,1);h.value=d.out_total;h.font=FT(54,true,WHITE);h.alignment=AL('center');
+  for(let rr=r;rr<=r+3;rr++){for(let cc=1;cc<=4;cc++)ws.getCell(rr,cc).fill=F(NAVY);}
+  [22,22,22,16].forEach((ht,k)=>{ws.getRow(r+k).height=ht});
+  ws.mergeCells(r+4,1,r+4,4);
+  const hl=ws.getCell(r+4,1);hl.value='SKUs WITH NO STOCK AVAILABLE';hl.fill=F(NAVY);
+  hl.font=FT(11,true,WHITE);hl.alignment=AL('center');ws.getRow(r+4).height=20;
+  kpi(ws,r,6,3,'NEGATIVE STOCK',d.neg,ROSE,ROSEL,'oversold — investigate');
+  kpi(ws,r,10,3,'ZERO STOCK',d.zero,SAND,SANDL,'nothing on hand');
+  kpi(ws,r+3,6,3,'LOW STOCK (1–4)',d.low,'FF94743F','FFF5F0E4','running down');
+  kpi(ws,r+3,10,3,'SMALL PACKS LOW',d.packs,NAVY2,'FFE8EEF7','disassembled items');
+  r+=7;
+  r=sectionBar(ws,r,'WORKBOOK CONTENTS',NC,TEALD);
+  const idx=[['Out of Stock','Negative + zero available — reason to be logged',d.out_total,ROSE,'Out of Stock'],
+             ['Low Stock','Available 1–4 — running down',d.low,SAND,'Low Stock'],
+             ['Small Pack Low Stock','Disassembled pack items under 5',d.packs,NAVY2,'Small Pack Low Stock'],
+             ['Full SOH','Every SKU after filtering, sorted low→high',d.kept,TEALD,'Full SOH']];
+  [['Sheet  (click to open)',1,3],['What it covers',4,10],['Items',11,12]].forEach(([lbl,c1,c2])=>{
+    ws.mergeCells(r,c1,r,c2);ws.getCell(r,c1).value=lbl});
+  for(let cc=1;cc<=NC;cc++){const c=ws.getCell(r,cc);c.fill=F(TEAL);c.font=FT(11,true,WHITE);
+    c.alignment=AL(cc>=11?'center':'left')}
+  ws.getRow(r).height=24;r++;
+  idx.forEach(([nm,desc,n,col,target],i)=>{
+    const bg=i%2===0?ZEBRA:WHITE;
+    ws.mergeCells(r,1,r,3);
+    const link=ws.getCell(r,1);
+    link.value={text:nm,hyperlink:"#'"+target+"'!A1"};
+    ws.mergeCells(r,4,r,10);ws.getCell(r,4).value=desc;
+    ws.mergeCells(r,11,r,12);ws.getCell(r,11).value=n;
+    for(let cc=1;cc<=NC;cc++){const c=ws.getCell(r,cc);c.fill=F(bg);c.border=BD();
+      if(cc<=3){c.font={name:'Calibri',size:13,bold:true,color:{argb:TEALD},underline:true};c.alignment=AL('left')}
+      else if(cc>=11){c.font=FT(14,true,col);c.alignment=AL('center')}
+      else{c.font=FT(11,false,SLATE);c.alignment=AL('left')}}
+    ws.getRow(r).height=30;r++});
   r++;
-
-  HEADERS.forEach((h, i) => { ws[COLS[i] + (r + 1)] = makeHeaderCell(h); });
-  r++;
-
-  sections.forEach(({ label, items, bg, qtyBg, qtyFg, onPurchGrey }) => {
-    if (!items.length) return;
-    ws['A' + (r + 1)] = makeSectionCell(`  ${label}  (${items.length} items)`, bg);
-    addMerge(merges, r, 0, 7); r++;
-
-    items.forEach((row, i) => {
-      const altBg = i % 2 === 0 ? 'EAF3FB' : 'FFFFFF';
-      row.forEach((val, ci) => {
-        const addr = COLS[ci] + (r + 1);
-        const v = val == null ? '' : val;
-        const t = typeof val === 'number' ? 'n' : 's';
-        if (ci === 6) {
-          ws[addr] = { v, t, s: { fill: { patternType: 'solid', fgColor: { rgb: qtyBg } }, font: { bold: true, color: { rgb: qtyFg }, name: 'Arial', sz: 11 }, alignment: { horizontal: 'center', vertical: 'center' } } };
-        } else if (ci === 3 && onPurchGrey) {
-          ws[addr] = { v, t, s: { fill: { patternType: 'solid', fgColor: { rgb: 'E0E0E0' } }, font: { bold: true, color: { rgb: '666666' }, name: 'Arial', sz: 11 }, alignment: { horizontal: 'center', vertical: 'center' } } };
-        } else {
-          ws[addr] = { v, t, s: { fill: { patternType: 'solid', fgColor: { rgb: altBg } }, font: { name: 'Arial', sz: 11 }, alignment: { horizontal: ci <= 1 ? 'left' : 'center', vertical: 'center', wrapText: ci === 1 } } };
-        }
-      });
-      r++;
-    });
-    r++;
-  });
-
-  ws['!ref'] = 'A1:H' + r;
-  ws['!merges'] = merges;
-  ws['!cols'] = [{ wch: 22 }, { wch: 52 }, { wch: 11 }, { wch: 13 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 14 }];
-  return ws;
+  r=sectionBar(ws,r,'MOST OVERSOLD — TOP 10 NEGATIVE',NC,ROSE);
+  [['Product Code',1,2],['Description',3,8],['Available',9,10],['On Order',11,12]].forEach(([lbl,c1,c2])=>{
+    ws.mergeCells(r,c1,r,c2);ws.getCell(r,c1).value=lbl});
+  for(let cc=1;cc<=NC;cc++){const c=ws.getCell(r,cc);c.fill=F(TEAL);c.font=FT(10,true,WHITE);
+    c.alignment=AL(cc>=9?'center':'left')}
+  ws.getRow(r).height=20;r++;
+  d.top_neg.forEach((it,i)=>{
+    const bg=i%2===0?ZEBRA:WHITE;
+    ws.mergeCells(r,1,r,2);ws.getCell(r,1).value=it.code;
+    ws.mergeCells(r,3,r,8);ws.getCell(r,3).value=it.desc;
+    ws.mergeCells(r,9,r,10);ws.getCell(r,9).value=it.avail;
+    ws.mergeCells(r,11,r,12);ws.getCell(r,11).value=it.onp;
+    for(let cc=1;cc<=NC;cc++){const c=ws.getCell(r,cc);c.border=BD();
+      if(cc>=9&&cc<=10){c.fill=F(ROSEL);c.font=FT(10,true,ROSE);c.alignment=AL('center')}
+      else{c.fill=F(bg);c.alignment=AL(cc>=11?'center':'left');c.font=cc<=2?FT(10,true,NAVY2):FT(10,false,SLATE)}}
+    ws.getRow(r).height=18;r++});
 }
 
-async function runProcessor() {
-  if (!uploadedFile) return;
+function sheetOutOfStock(wb,title,neg,zero){
+  const ws=wb.addWorksheet('Out of Stock',{views:[{showGridLines:false,state:'frozen',ySplit:2}],
+    properties:{tabColor:{argb:ALERT}}});
+  const NC=8,widths=W_CORE.concat([44]);
+  let r=banner(ws,1,'OUT OF STOCK — NEGATIVE & ZERO',title,NC);r++;
+  const total=neg.length+zero.length;
+  const noPO=neg.concat(zero).filter(x=>x.onp===0).length;
+  ws.mergeCells(r,1,r+2,3);
+  const m=ws.getCell(r,1);m.value=total;m.font=FT(46,true,WHITE);m.alignment=AL('center');
+  for(let rr=r;rr<=r+2;rr++)for(let cc=1;cc<=3;cc++)ws.getCell(rr,cc).fill=F(NAVY);
+  [24,24,14].forEach((ht,k)=>{ws.getRow(r+k).height=ht});
+  ws.mergeCells(r+3,1,r+3,3);
+  const ml=ws.getCell(r+3,1);ml.value='TOTAL SKUs WITH NO STOCK';ml.fill=F(NAVY);
+  ml.font=FT(10.5,true,WHITE);ml.alignment=AL('center');ws.getRow(r+3).height=20;
+  kpi(ws,r,5,2,'NEGATIVE STOCK',neg.length,ROSE,ROSEL,'oversold / stock owed');
+  kpi(ws,r,7,2,'ZERO STOCK',zero.length,SAND,SANDL,'nothing on hand');
+  ws.mergeCells(r+3,5,r+3,8);
+  const eq=ws.getCell(r+3,5);
+  eq.value=neg.length+' negative  +  '+zero.length+' zero  =  '+total+' SKUs unavailable';
+  eq.fill=F('FFEBF0F5');eq.font=FT(10,true,NAVY2);eq.alignment=AL('center');ws.getRow(r+3).height=20;
+  r+=4;
+  ws.mergeCells(r,1,r,NC);
+  const lg=ws.getCell(r,1);
+  lg.value='   \u25A0  '+noPO+' of these have NO PURCHASE ORDER RAISED — highlighted below. These need ordering now.';
+  lg.fill=F(ALERT);lg.font=FT(11,true,WHITE);lg.alignment=AL('left');ws.getRow(r).height=24;
+  r+=2;
+  const HEAD=CORE.concat(['Reason stock is not in system']);
+  const block=(r,label,items,colour)=>{
+    r=sectionBar(ws,r,label+'  ('+items.length+' SKUs)',NC,colour);
+    tableHeader(ws,r,HEAD,widths);r++;
+    items.forEach((it,i)=>{writeRow(ws,r,it,i,true,8,it.onp===0);r++});
+    return r+1};
+  r=block(r,'NEGATIVE STOCK — oversold, stock owed to customers',neg,ROSE);
+  r=block(r,'ZERO STOCK — nothing on hand',zero,SAND);
+}
 
-  btnRun.disabled = true;
-  btnRun.innerHTML = '<span class="spinner-inline"></span>Processing…';
-  document.getElementById('progress').classList.remove('hidden');
+function sheetLowStock(wb,title,low){
+  const ws=wb.addWorksheet('Low Stock',{views:[{showGridLines:false,state:'frozen',ySplit:2}],
+    properties:{tabColor:{argb:SAND}}});
+  const NC=8,widths=W_CORE.concat([44]);
+  let r=banner(ws,1,'LOW STOCK — AVAILABLE 1 TO 4',title,NC);r++;
+  ws.mergeCells(r,1,r+2,3);
+  const m=ws.getCell(r,1);m.value=low.length;m.font=FT(46,true,WHITE);m.alignment=AL('center');
+  for(let rr=r;rr<=r+2;rr++)for(let cc=1;cc<=3;cc++)ws.getCell(rr,cc).fill=F(SAND);
+  [24,24,14].forEach((ht,k)=>{ws.getRow(r+k).height=ht});
+  ws.mergeCells(r+3,1,r+3,3);
+  const ml=ws.getCell(r+3,1);ml.value='SKUs RUNNING LOW';ml.fill=F(SAND);
+  ml.font=FT(10.5,true,WHITE);ml.alignment=AL('center');ws.getRow(r+3).height=20;
+  const b=[1,2,3,4].map(k=>low.filter(x=>x.avail===k).length);
+  kpi(ws,r,5,1,'1 LEFT',b[0],ROSE,ROSEL,'urgent');
+  kpi(ws,r,6,1,'2 LEFT',b[1],'FFA8825E','FFF5EDE2','');
+  kpi(ws,r,7,1,'3 LEFT',b[2],'FF94743F','FFF5F0E4','');
+  kpi(ws,r,8,1,'4 LEFT',b[3],SAGE,SAGEL,'');
+  r+=5;
+  const HEAD=CORE.concat(['Notes']);
+  r=sectionBar(ws,r,'LOW STOCK ITEMS — sorted lowest first  ('+low.length+' SKUs)',NC,SAND);
+  tableHeader(ws,r,HEAD,widths);r++;
+  low.forEach((it,i)=>{writeRow(ws,r,it,i,true,8,false);r++});
+}
+
+function sheetSmallPack(wb,title,packs){
+  const ws=wb.addWorksheet('Small Pack Low Stock',{views:[{showGridLines:false,state:'frozen',ySplit:2}],
+    properties:{tabColor:{argb:TEALD}}});
+  const NC=7;
+  let r=banner(ws,1,'SMALL PACK LOW STOCK — DISASSEMBLED ITEMS',title,NC);r++;
+  const up=c=>c.toUpperCase();
+  const p50=packs.filter(x=>up(x.code).endsWith('50')||up(x.code).endsWith('PACK'));
+  const p25=packs.filter(x=>up(x.code).endsWith('25')||up(x.code).endsWith('20'));
+  kpi(ws,r,1,3,'TOTAL SMALL PACKS LOW',packs.length,NAVY2,'FFE8EEF7','available under 5');
+  kpi(ws,r,4,2,'50s / PACKS',p50.length,TEALD,'FFE4F0F5','');
+  kpi(ws,r,6,2,'25s / 20s',p25.length,SAGE,SAGEL,'');
+  r+=4;
+  const block=(r,label,items,colour)=>{
+    if(!items.length)return r;
+    r=sectionBar(ws,r,label+'  ('+items.length+' SKUs)',NC,colour);
+    tableHeader(ws,r,CORE,W_CORE);r++;
+    items.forEach((it,i)=>{writeRow(ws,r,it,i,false,8,false);r++});
+    return r+1};
+  r=block(r,'SMALL PACKS — 50s / packs',p50,NAVY2);
+  r=block(r,'SMALL PACKS — 25s / 20s',p25,SAGE);
+}
+
+function sheetFull(wb,title,keep){
+  const ws=wb.addWorksheet('Full SOH',{views:[{showGridLines:false,state:'frozen',ySplit:3}],
+    properties:{tabColor:{argb:SLATE}}});
+  const NC=7;
+  let r=banner(ws,1,'FULL STOCK ON HAND — FILTERED & SORTED',title,NC);r++;
+  tableHeader(ws,r,CORE,W_CORE);const hrow=r;r++;
+  keep.forEach((it,i)=>{writeRow(ws,r,it,i,false,8,false);r++});
+  ws.autoFilter={from:{row:hrow,column:1},to:{row:r-1,column:7}};
+}
+
+/* ============ main ============ */
+function toNum(v){
+  if(v===null||v===undefined)return 0;
+  if(typeof v==='object'&&v.result!==undefined)v=v.result;
+  const n=parseFloat(v);return isNaN(n)?0:n}
+function cellText(v){
+  if(v===null||v===undefined)return '';
+  if(typeof v==='object'){
+    if(v.richText)return v.richText.map(t=>t.text).join('');
+    if(v.text!==undefined)return String(v.text);
+    if(v.result!==undefined)return String(v.result);
+    return String(v)}
+  return String(v)}
+
+async function runProcessor(){
+  if(!uploadedFile)return;
+  runBtn.disabled=true;runBtn.innerHTML='<span class="spin"></span>Processing...';
+  document.getElementById('steps').classList.remove('hidden');
   document.getElementById('results').classList.add('hidden');
-  document.getElementById('error-box').classList.add('hidden');
+  document.getElementById('err').classList.add('hidden');
   resetSteps();
+  try{
+    setStep('s1','active');
+    const buf=await uploadedFile.arrayBuffer();
+    const wbIn=new ExcelJS.Workbook();
+    await wbIn.xlsx.load(buf);
+    const wsIn=wbIn.worksheets[0];
+    const title=cellText(wsIn.getCell(1,1).value)||'Stock On Hand Enquiry';
+    setStep('s1','done');
 
-  try {
-    setStep('s1', 'active');
-    const buf = await uploadedFile.arrayBuffer();
-    const wb_in = XLSX.read(buf, { type: 'array', cellStyles: true });
-    const ws_in = wb_in.Sheets[wb_in.SheetNames[0]];
-    const raw = XLSX.utils.sheet_to_json(ws_in, { header: 1, defval: null });
-    setStep('s1', 'done');
-
-    setStep('s2', 'active');
-    const dataRows = [];
-    for (let i = 3; i < raw.length; i++) {
-      const row = raw[i];
-      if (!row || row.every(v => v == null)) continue;
-      const code = String(row[0] || '').trim();
-      const desc = String(row[1] || '');
-      const avail = toNum(row[6]);
-      const onPurch = toNum(row[3]);
-      const keep = SKU_SET.has(code.toUpperCase()) && !CUSTOM_RE.test(code);
-      const paperBagPack = PACK_RE.test(code) && PAPER_BAG_RE.test(desc);
-      dataRows.push({ code, desc, avail, onPurch, keep, paperBagPack, vals: row.slice(0, 8) });
+    setStep('s2','active');
+    const rows=[];
+    for(let r=4;r<=wsIn.rowCount;r++){
+      const code=cellText(wsIn.getCell(r,1).value).trim();
+      if(!code)continue;
+      const desc=cellText(wsIn.getCell(r,2).value);
+      const saledays=toNum(wsIn.getCell(r,3).value);
+      const onp=toNum(wsIn.getCell(r,4).value);
+      const onhand=toNum(wsIn.getCell(r,5).value);
+      const alloc=toNum(wsIn.getCell(r,6).value);
+      const avail=toNum(wsIn.getCell(r,7).value);
+      const U=code.toUpperCase();
+      const disc=DISCONTINUED.has(code)||DISCONTINUED.has(U);
+      const keep=SKU_SET.has(U)&&!CUSTOM_RE.test(code)&&!disc&&!isExcluded(code);
+      const ispack=SMALL_PACK_LIST.has(code)||SMALL_PACK_LIST.has(U);
+      rows.push({code,desc,saledays,onp,onhand,alloc,avail,keep,ispack});
     }
+    const keep=rows.filter(x=>x.keep).sort((a,b)=>a.avail-b.avail);
+    const packs=keep.filter(x=>x.avail<5&&x.ispack);
+    const main=keep.filter(x=>!x.ispack);
+    const neg=main.filter(x=>x.avail<0);
+    const zero=main.filter(x=>x.avail===0);
+    const low=main.filter(x=>x.avail>=1&&x.avail<=4);
+    const nopo=neg.concat(zero).filter(x=>x.onp===0);
+    const d={out_total:neg.length+zero.length,neg:neg.length,zero:zero.length,low:low.length,
+      packs:packs.length,nopo:nopo.length,kept:keep.length,
+      top_neg:neg.slice().sort((a,b)=>a.avail-b.avail).slice(0,10)};
+    setStep('s2','done');
 
-    const keepRows = dataRows.filter(r => r.keep);
-    const hideRows = dataRows.filter(r => !r.keep);
-    const sortedKeep = [...keepRows].sort((a, b) => a.avail - b.avail);
-    setStep('s2', 'done');
+    setStep('s3','active');
+    const wb=new ExcelJS.Workbook();
+    wb.creator='QIS SOH Processor';wb.created=new Date();
+    sheetDashboard(wb,title,d);
+    sheetOutOfStock(wb,title,neg,zero);
+    sheetLowStock(wb,title,low);
+    sheetSmallPack(wb,title,packs);
+    sheetFull(wb,title,keep);
+    setStep('s3','done');
 
-    const today = new Date().toISOString().slice(0, 10);
+    setStep('s4','active');
+    const out=await wb.xlsx.writeBuffer();
+    resultBlob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    setStep('s4','done');
 
-    setStep('s3', 'active');
-    const below5 = sortedKeep.filter(r => r.avail < 5);
-    const lsSheet = buildSummarySheet(
-      'Low Stock Summary — Items with Available Qty < 5',
-      `Total items flagged: ${below5.length}   |   SOH as of ${today}`,
-      [
-        { label: 'NEGATIVE STOCK  (Qty < 0)', items: below5.filter(r => r.avail < 0).map(r => r.vals), bg: 'C00000', qtyBg: 'FFCCCC', qtyFg: 'C00000' },
-        { label: 'ZERO STOCK  (Qty = 0)', items: below5.filter(r => r.avail === 0).map(r => r.vals), bg: '843C0C', qtyBg: 'FFE0C0', qtyFg: 'E36C09' },
-        { label: 'LOW STOCK  (Qty 1-4)', items: below5.filter(r => r.avail >= 1 && r.avail <= 4).map(r => r.vals), bg: '375623', qtyBg: 'FFFACC', qtyFg: '806000' },
-      ]
-    );
-    setStep('s3', 'done');
-
-    setStep('s4', 'active');
-    const paperPacks = below5.filter(r => r.paperBagPack);
-    const p50 = paperPacks.filter(r => r.code.toUpperCase().endsWith('50'));
-    const p25 = paperPacks.filter(r => r.code.toUpperCase().endsWith('25'));
-    const spSheet = buildSummarySheet(
-      'Paper Bag Small Pack Low Stock — SKUs Ending in 50 or 25 with Available Qty < 5',
-      `Qty 50 packs: ${p50.length}   |   Qty 25 packs: ${p25.length}   |   Total: ${paperPacks.length}   |   SOH as of ${today}`,
-      [
-        { label: 'QTY 50 PACKS  (Paper Carry Bags — SKU ends in 50)', items: p50.map(r => r.vals), bg: '1F3864', qtyBg: 'FFFACC', qtyFg: '806000' },
-        { label: 'QTY 25 PACKS  (Paper Carry Bags — SKU ends in 25)', items: p25.map(r => r.vals), bg: '375623', qtyBg: 'FFFACC', qtyFg: '806000' },
-      ]
-    );
-    setStep('s4', 'done');
-
-    setStep('s5', 'active');
-    const noOrder = sortedKeep.filter(r => r.avail < 5 && r.onPurch === 0 && !r.paperBagPack);
-    const noOrderSheet = buildSummarySheet(
-      'Low Stock with 0 On Order — Immediate Attention Required',
-      `Total: ${noOrder.length}   |   Excludes paper bag 50/25 packs   |   SOH as of ${today}`,
-      [
-        { label: 'NEGATIVE STOCK  (Qty < 0) — No Order Placed', items: noOrder.filter(r => r.avail < 0).map(r => r.vals), bg: 'C00000', qtyBg: 'FFCCCC', qtyFg: 'C00000', onPurchGrey: true },
-        { label: 'ZERO STOCK  (Qty = 0) — No Order Placed', items: noOrder.filter(r => r.avail === 0).map(r => r.vals), bg: '843C0C', qtyBg: 'FFE0C0', qtyFg: 'E36C09', onPurchGrey: true },
-        { label: 'LOW STOCK  (Qty 1-4) — No Order Placed', items: noOrder.filter(r => r.avail >= 1 && r.avail <= 4).map(r => r.vals), bg: '375623', qtyBg: 'FFFACC', qtyFg: '806000', onPurchGrey: true },
-      ]
-    );
-    setStep('s5', 'done');
-
-    setStep('s6', 'active');
-    const mainData = [raw[0], raw[1], raw[2], ...sortedKeep.map(r => r.vals), ...hideRows.map(r => r.vals)];
-    const wb_out = XLSX.utils.book_new();
-    const ws_main = XLSX.utils.aoa_to_sheet(mainData);
-    ws_main['!cols'] = [{ wch: 22 }, { wch: 52 }, { wch: 11 }, { wch: 13 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 14 }];
-    ws_main['!rows'] = [];
-    const hideStart = 4 + sortedKeep.length;
-    for (let i = hideStart; i < hideStart + hideRows.length; i++) {
-      ws_main['!rows'][i] = { hidden: true };
-    }
-    XLSX.utils.book_append_sheet(wb_out, ws_main, 'SOH');
-    XLSX.utils.book_append_sheet(wb_out, lsSheet, 'Low Stock Summary');
-    XLSX.utils.book_append_sheet(wb_out, spSheet, 'Small Pack Low Stock');
-    XLSX.utils.book_append_sheet(wb_out, noOrderSheet, 'Low Stock — 0 On Order');
-
-    const outBuf = XLSX.write(wb_out, { bookType: 'xlsx', type: 'array', cellStyles: true });
-    resultBlob = new Blob([outBuf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    setStep('s6', 'done');
-
-    document.getElementById('stat-visible').textContent = sortedKeep.length.toLocaleString();
-    document.getElementById('stat-low').textContent = below5.length.toLocaleString();
-    document.getElementById('stat-noorder').textContent = noOrder.length.toLocaleString();
+    document.getElementById('k-nopo').textContent=d.nopo;
+    document.getElementById('k-out').textContent=d.out_total;
+    document.getElementById('k-low').textContent=d.low;
+    const info=[['Dashboard',5,'#34465F'],['Out of Stock',d.out_total,'#E2761B'],
+      ['Low Stock',d.low,'#BE9160'],['Small Pack Low Stock',d.packs,'#5A8298'],
+      ['Full SOH',d.kept,'#6B7688']];
+    document.getElementById('sheets').innerHTML=info.map(s=>
+      '<div class="row"><span class="name"><span class="tag" style="background:'+s[2]+'"></span>'+s[0]+
+      '</span><span class="count">'+(s[0]==='Dashboard'?'&mdash;':s[1])+'</span></div>').join('');
     document.getElementById('results').classList.remove('hidden');
-
-  } catch (err) {
-    ['s1','s2','s3','s4','s5','s6'].forEach(id => {
-      if (document.getElementById(id).classList.contains('step-active')) setStep(id, 'error');
-    });
-    showError('Something went wrong: ' + err.message);
+  }catch(err){
+    console.error(err);
+    SIDS.forEach(id=>{if(document.getElementById(id).classList.contains('active'))setStep(id,'err')});
+    showError('Something went wrong: '+err.message);
   }
-
-  btnRun.disabled = false;
-  btnRun.innerHTML = 'Process SOH file';
+  runBtn.disabled=false;runBtn.innerHTML='Process SOH file';
+}
+function downloadFile(){
+  if(!resultBlob)return;
+  const t=new Date().toISOString().slice(0,10);
+  const a=document.createElement('a');a.href=URL.createObjectURL(resultBlob);
+  a.download='SOH_Processed_'+t+'.xlsx';a.click();
 }
 
-function downloadFile() {
-  if (!resultBlob) return;
-  const today = new Date().toISOString().slice(0, 10);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(resultBlob);
-  a.download = `SOH_Processed_${today}.xlsx`;
-  a.click();
-}
 </script>
 </body>
 </html>
